@@ -10,7 +10,7 @@ Bahasa UI         : Dwibahasa (English & Bahasa Melayu — tersimpan kekal)
 Pilihan Suara     : OpenAI (Lelaki & Perempuan), Gemini (Lelaki & Perempuan), Offline Android TTS
 Mod Kunci API     : 100% BYOK/BYOB dalam aplikasi (TIADA kunci API ditanam dalam APK)
 Templat & Skrip   : Mula kosong (tanpa skrip prapasang) + auto-save draft
-Status Semasa     : Fasa 4 SELESAI (Semua 4 Fasa Utama Lengkap) — Sedia Ujian APK Penuh
+Status Semasa     : Semua 4 Fasa Selesai + Pembaikan Kestabilan Suara Lelaki Gemini
 
 ========================================================================
 PERATURAN TERAS (ARAHAN INI DILARANG DIPADAM)
@@ -62,18 +62,17 @@ SENARAI KERJA (REKOD KEMAJUAN)
 - Fasa 1 (v2): Asas projek Gradle 8.9 / AGP 8.7.3 / Kotlin 2.0.21 / Compose M3, GitHub Actions workflow split ABI (arm64-v8a & armeabi-v7a) + release notes Gemini + version.json, 100% BYOK tanpa kunci API dalam APK, Manifest, FileProvider, ProGuard/R8, tema Emerald/Slate, dwibahasa EN/BM, dan rangka navigasi 3 tab.
 - Fasa 2 + Pembaikan Kompilasi: Lapisan data & enjin audio lengkap (OpenAI MP3, Gemini WAV 24kHz, Offline Android TTS + eksport WAV, SettingsStore BYOK, Templat mula kosong, Kamus Sebutan, Pustaka kekal, MediaStoreExporter, AudioPlayerController).
 - Fasa 3: Antaramuka penuh Material 3 (MainViewModel, StudioScreen, AudioPlayerCard, StudioSheets, LibraryScreen, SettingsScreen, AppShell, MainActivity, dwibahasa EN/BM).
-- Fasa 4 (Sistem Kemas Kini Manual Dalam Aplikasi):
-  * UpdateModels.kt: Model UpdateInfo, UpdatePhase, UpdateUiState & UpdateStateHolder (perkongsian status langsung antara Foreground Service dan UI).
-  * UpdateChecker.kt: Pembaca version.json GitHub (CacheControl.FORCE_NETWORK) dengan pengesanan automatik Build.SUPPORTED_ABIS (arm64-v8a / armeabi-v7a) dan perbandingan versionCode / versi semantik.
-  * ApkInstaller.kt: Pengurus FileProvider APK, semakan kebenaran canRequestPackageInstalls(), pautan pantas Settings Unknown Sources, pembersihan APK lama dalam cache/updates/, dan pelancaran pemasang bebas freeze (Handler Main Looper).
-  * UpdateDownloadService.kt: Foreground Service (dataSync) dengan PARTIAL_WAKE_LOCK untuk muat turun berterusan semasa screen off, had kemas kini kemajuan 300ms, butang batal pada notifikasi, semakan kesahihan fail APK, notifikasi siap dipasang, serta auto-install selepas muat turun selesai.
-  * AndroidManifest.xml, AppContainer.kt, AppStrings.kt, MainViewModel.kt, SettingsScreen.kt & AppShell.kt: Sambungan penuh kad kemas kini di Tab Tetapan, dialog nota keluaran, kebenaran POST_NOTIFICATIONS (Android 13+), dan cangkuk ON_RESUME untuk pemasangan automatik selepas memberi kebenaran.
+- Fasa 4: Sistem Kemas Kini Manual dalam aplikasi (UpdateChecker, UpdateDownloadService screen-off + WakeLock, ApkInstaller bebas freeze, dialog nota keluaran, kebenaran POST_NOTIFICATIONS & cangkuk ON_RESUME).
+- Pembaikan Pasca-Ujian #1 (Gemini Voice Drift & Penapis Jantina Suara):
+  * GeminiTtsClient.kt: Tetapkan temperature=0.2 dalam generationConfig dan tambah arahan pengunci jantina suara automatik (Lelaki/Perempuan) berdasarkan voiceName supaya Gemini TTS tidak hanyut ke suara perempuan pada janaan berulang.
+  * StudioScreen.kt: Cip penapis Lelaki/Perempuan pada panel Gemini & OpenAI kini menukar suara aktif secara automatik jika suara sebelumnya berlainan jantina, serta memaparkan tag jantina pada medan suara & dropdown.
+  * TtsModels.kt: Tambah fungsi semakan jantina suara (geminiVoiceGender, openAiVoiceGender) dan laraskan teks pratetap Lalai (Default) mengikut jantina suara aktif.
 
 [B] SEDANG DILAKSANAKAN
-- Menunggu pengguna ekstrak & push Fasa 4, uji binaan APK di GitHub Actions, serta sahkan fungsi TTS (OpenAI/Gemini/Offline), eksport/kongsi, dan kemas kini manual pada peranti.
+- Menunggu pengguna ekstrak & push pembaikan kestabilan suara Gemini dan menguji janaan berulang di peranti.
 
 [C] DALAM PERANCANGAN
-- Pembaikan pepijat atau penambahbaikan ciri tambahan berdasarkan maklum balas ujian pengguna di peranti sebenar.
+- Pembaikan atau penambahbaikan lanjutan mengikut hasil ujian pengguna di peranti.
 
 ========================================================================
 REKOD STRUKTUR FAIL PROJEK
@@ -155,19 +154,13 @@ MuzRC/TTS/
                 └── xml/
                     └── file_paths.xml
 
-Perubahan Dalam Pakej ZIP Ini (SuaraTTS_Pro_Fasa4.zip):
-+ DITAMBAH (4 fail baharu Fasa 4):
-  - app/src/main/java/com/muzrc/tts/updater/UpdateModels.kt
-  - app/src/main/java/com/muzrc/tts/updater/UpdateChecker.kt
-  - app/src/main/java/com/muzrc/tts/updater/ApkInstaller.kt
-  - app/src/main/java/com/muzrc/tts/updater/UpdateDownloadService.kt
-* DIUBAH (7 fail sambungan Fasa 4 + handoff.txt):
-  - app/src/main/AndroidManifest.xml
-  - app/src/main/java/com/muzrc/tts/data/AppContainer.kt
-  - app/src/main/java/com/muzrc/tts/ui/i18n/AppStrings.kt
-  - app/src/main/java/com/muzrc/tts/ui/MainViewModel.kt
-  - app/src/main/java/com/muzrc/tts/ui/screens/SettingsScreen.kt
-  - app/src/main/java/com/muzrc/tts/ui/AppShell.kt
+Perubahan Dalam Pakej ZIP Ini (SuaraTTS_Pro_Fix_GeminiVoice.zip):
++ DITAMBAH:
+  - (Tiada)
+* DIUBAH (4 fail):
+  - app/src/main/java/com/muzrc/tts/data/model/TtsModels.kt
+  - app/src/main/java/com/muzrc/tts/data/network/GeminiTtsClient.kt
+  - app/src/main/java/com/muzrc/tts/ui/screens/StudioScreen.kt
   - handoff.txt
 - DIPADAM:
   - (Tiada)

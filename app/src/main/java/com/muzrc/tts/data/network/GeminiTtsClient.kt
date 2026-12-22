@@ -4,6 +4,7 @@ import android.util.Base64
 import com.muzrc.tts.data.audio.WavEncoder
 import com.muzrc.tts.data.model.TtsCatalog
 import com.muzrc.tts.data.model.TtsResult
+import com.muzrc.tts.data.model.VoiceGender
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -32,11 +33,12 @@ class GeminiTtsClient(private val httpClient: OkHttpClient) {
             return@withContext TtsResult.Error("Script text cannot be empty.")
         }
 
-        val combinedText = if (!styleInstruction.isNullOrBlank()) {
-            "${styleInstruction.trim()}\n\n$cleanText"
-        } else {
-            cleanText
-        }
+        val voiceGender = TtsCatalog.geminiVoiceGender(voiceName)
+        val combinedText = buildAnchoredPrompt(
+            cleanText = cleanText,
+            styleInstruction = styleInstruction,
+            gender = voiceGender
+        )
 
         val payload = JSONObject().apply {
             put(
@@ -51,6 +53,7 @@ class GeminiTtsClient(private val httpClient: OkHttpClient) {
             put(
                 "generationConfig",
                 JSONObject().apply {
+                    put("temperature", VOICE_LOCK_TEMPERATURE)
                     put("responseModalities", JSONArray().put("AUDIO"))
                     put(
                         "speechConfig",
@@ -133,6 +136,26 @@ class GeminiTtsClient(private val httpClient: OkHttpClient) {
         }
     }
 
+    private fun buildAnchoredPrompt(
+        cleanText: String,
+        styleInstruction: String?,
+        gender: VoiceGender
+    ): String {
+        val genderDirective = when (gender) {
+            VoiceGender.MALE ->
+                "Read the following script verbatim using a consistent, clear, deep adult male voice (masculine baritone tone) throughout. Never switch to a female voice."
+            VoiceGender.FEMALE ->
+                "Read the following script verbatim using a consistent, clear, natural adult female voice throughout. Never switch to a male voice."
+        }
+        val userStyle = styleInstruction?.trim().orEmpty()
+        val header = if (userStyle.isNotBlank()) {
+            "$genderDirective $userStyle"
+        } else {
+            genderDirective
+        }
+        return "$header\n\n$cleanText"
+    }
+
     private fun extractErrorMessage(rawBody: String): String? {
         if (rawBody.isBlank()) return null
         return runCatching {
@@ -142,6 +165,7 @@ class GeminiTtsClient(private val httpClient: OkHttpClient) {
     }
 
     companion object {
+        private const val VOICE_LOCK_TEMPERATURE = 0.2
         private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
     }
 }

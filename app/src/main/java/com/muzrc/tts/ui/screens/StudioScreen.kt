@@ -77,7 +77,6 @@ import com.muzrc.tts.data.model.VoiceOption
 import com.muzrc.tts.ui.components.AudioPlayerCard
 import com.muzrc.tts.ui.components.PronunciationBottomSheet
 import com.muzrc.tts.ui.components.TemplatesBottomSheet
-import com.muzrc.tts.ui.i18n.AppLanguage
 import com.muzrc.tts.ui.i18n.LocalAppStrings
 import java.util.Locale
 
@@ -367,6 +366,7 @@ private fun OpenAiPanel(
     val filteredVoices = filterVoicesByGender(TtsCatalog.openAiVoices, genderFilter)
     val selectedVoice = TtsCatalog.openAiVoices.firstOrNull { it.id == settings.openAiVoice }
         ?: TtsCatalog.openAiVoices.first()
+    val selectedGenderTag = if (selectedVoice.gender == VoiceGender.MALE) strings.genderMale else strings.genderFemale
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -427,10 +427,21 @@ private fun OpenAiPanel(
                 }
             }
 
-            // Gender filter chips
+            // Gender filter chips (auto-switches active voice if current voice gender differs)
             GenderFilterRow(
                 selected = genderFilter,
-                onSelect = { genderFilter = it }
+                onSelect = { newFilter ->
+                    genderFilter = newFilter
+                    val candidates = filterVoicesByGender(TtsCatalog.openAiVoices, newFilter)
+                    if (candidates.isNotEmpty() && candidates.none { it.id == settings.openAiVoice }) {
+                        onUpdateOpenAi(
+                            settings.openAiModel,
+                            candidates.first().id,
+                            settings.openAiSpeed,
+                            settings.openAiInstructions
+                        )
+                    }
+                }
             )
 
             // Voice dropdown
@@ -439,7 +450,7 @@ private fun OpenAiPanel(
                 onExpandedChange = { voiceExpanded = !voiceExpanded }
             ) {
                 OutlinedTextField(
-                    value = "${selectedVoice.name} — ${selectedVoice.description(settings.language)}",
+                    value = "${selectedVoice.name} [$selectedGenderTag] — ${selectedVoice.description(settings.language)}",
                     onValueChange = {},
                     readOnly = true,
                     label = { Text(strings.voiceLabel) },
@@ -454,11 +465,12 @@ private fun OpenAiPanel(
                     onDismissRequest = { voiceExpanded = false }
                 ) {
                     filteredVoices.forEach { voice ->
+                        val gTag = if (voice.gender == VoiceGender.MALE) strings.genderMale else strings.genderFemale
                         DropdownMenuItem(
                             text = {
                                 Column {
                                     Text(
-                                        text = voice.name,
+                                        text = "${voice.name} ($gTag)",
                                         style = MaterialTheme.typography.titleMedium
                                     )
                                     Text(
@@ -541,7 +553,7 @@ private fun OpenAiPanel(
                                     settings.openAiModel,
                                     settings.openAiVoice,
                                     settings.openAiSpeed,
-                                    TtsCatalog.defaultOpenAiInstructions(settings.language)
+                                    TtsCatalog.defaultOpenAiInstructions(settings.language, settings.openAiVoice)
                                 )
                             }
                         ) {
@@ -614,6 +626,7 @@ private fun GeminiPanel(
     val filteredVoices = filterVoicesByGender(TtsCatalog.geminiVoices, genderFilter)
     val selectedVoice = TtsCatalog.geminiVoices.firstOrNull { it.id == settings.geminiVoice }
         ?: TtsCatalog.geminiVoices.first()
+    val selectedGenderTag = if (selectedVoice.gender == VoiceGender.MALE) strings.genderMale else strings.genderFemale
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -637,9 +650,16 @@ private fun GeminiPanel(
                 )
             }
 
+            // Gender filter chips (auto-switches active voice if current voice gender differs)
             GenderFilterRow(
                 selected = genderFilter,
-                onSelect = { genderFilter = it }
+                onSelect = { newFilter ->
+                    genderFilter = newFilter
+                    val candidates = filterVoicesByGender(TtsCatalog.geminiVoices, newFilter)
+                    if (candidates.isNotEmpty() && candidates.none { it.id == settings.geminiVoice }) {
+                        onUpdateGemini(candidates.first().id, settings.geminiStyle)
+                    }
+                }
             )
 
             ExposedDropdownMenuBox(
@@ -647,7 +667,7 @@ private fun GeminiPanel(
                 onExpandedChange = { voiceExpanded = !voiceExpanded }
             ) {
                 OutlinedTextField(
-                    value = "${selectedVoice.name} — ${selectedVoice.description(settings.language)}",
+                    value = "${selectedVoice.name} [$selectedGenderTag] — ${selectedVoice.description(settings.language)}",
                     onValueChange = {},
                     readOnly = true,
                     label = { Text(strings.voiceLabel) },
@@ -662,10 +682,11 @@ private fun GeminiPanel(
                     onDismissRequest = { voiceExpanded = false }
                 ) {
                     filteredVoices.forEach { voice ->
+                        val gTag = if (voice.gender == VoiceGender.MALE) strings.genderMale else strings.genderFemale
                         DropdownMenuItem(
                             text = {
                                 Column {
-                                    Text(voice.name, style = MaterialTheme.typography.titleMedium)
+                                    Text("${voice.name} ($gTag)", style = MaterialTheme.typography.titleMedium)
                                     Text(
                                         voice.description(settings.language),
                                         style = MaterialTheme.typography.bodyMedium,
@@ -693,7 +714,7 @@ private fun GeminiPanel(
                         onClick = {
                             onUpdateGemini(
                                 settings.geminiVoice,
-                                TtsCatalog.defaultGeminiStyle(settings.language)
+                                TtsCatalog.defaultGeminiStyle(settings.language, settings.geminiVoice)
                             )
                         }
                     ) {

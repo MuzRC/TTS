@@ -53,15 +53,23 @@ object TtsCatalog {
 
     const val GEMINI_TTS_MODEL = "gemini-2.5-flash-preview-tts"
 
-    const val DEFAULT_OPENAI_INSTRUCTIONS_MS =
-        "Baca dalam Bahasa Melayu Malaysia dengan nada yang tenang, jelas, berwibawa, tidak terlalu laju, dan berikan jeda ringkas selepas setiap perenggan."
-    const val DEFAULT_OPENAI_INSTRUCTIONS_EN =
-        "Read clearly with a calm, natural, articulate tone at a steady pace, adding a brief pause after each paragraph."
+    const val DEFAULT_OPENAI_INSTRUCTIONS_MALE_MS =
+        "Baca dalam Bahasa Melayu Malaysia dengan suara lelaki yang tenang, dalam, jelas, berwibawa, tidak terlalu laju, dan berikan jeda ringkas selepas setiap perenggan."
+    const val DEFAULT_OPENAI_INSTRUCTIONS_FEMALE_MS =
+        "Baca dalam Bahasa Melayu Malaysia dengan suara perempuan yang tenang, lembut, jelas, profesional, tidak terlalu laju, dan berikan jeda ringkas selepas setiap perenggan."
+    const val DEFAULT_OPENAI_INSTRUCTIONS_MALE_EN =
+        "Read clearly with a calm, deep, natural male voice at a steady pace, adding a brief pause after each paragraph."
+    const val DEFAULT_OPENAI_INSTRUCTIONS_FEMALE_EN =
+        "Read clearly with a calm, warm, natural female voice at a steady pace, adding a brief pause after each paragraph."
 
-    const val DEFAULT_GEMINI_STYLE_MS =
-        "Baca teks berikut dalam Bahasa Melayu Malaysia dengan nada yang jelas, tenang, rasmi, dan tidak terlalu laju:"
-    const val DEFAULT_GEMINI_STYLE_EN =
-        "Read the following text clearly with a calm, natural, well-paced voice:"
+    const val DEFAULT_GEMINI_STYLE_MALE_MS =
+        "Baca teks berikut dalam Bahasa Melayu Malaysia dengan suara lelaki yang jelas, dalam, tenang, rasmi, dan tidak terlalu laju:"
+    const val DEFAULT_GEMINI_STYLE_FEMALE_MS =
+        "Baca teks berikut dalam Bahasa Melayu Malaysia dengan suara perempuan yang jelas, lembut, tenang, rasmi, dan tidak terlalu laju:"
+    const val DEFAULT_GEMINI_STYLE_MALE_EN =
+        "Read the following text clearly with a deep, calm, natural adult male voice at a steady pace:"
+    const val DEFAULT_GEMINI_STYLE_FEMALE_EN =
+        "Read the following text clearly with a warm, calm, natural adult female voice at a steady pace:"
 
     val openAiModels: List<OpenAiModelOption> = listOf(
         OpenAiModelOption(
@@ -114,14 +122,36 @@ object TtsCatalog {
         VoiceOption("Callirrhoe", "Callirrhoe", VoiceGender.FEMALE, "Calm & soothing", "Perempuan tenang & lembut")
     )
 
-    fun defaultOpenAiInstructions(language: AppLanguage): String = when (language) {
-        AppLanguage.EN -> DEFAULT_OPENAI_INSTRUCTIONS_EN
-        AppLanguage.MS -> DEFAULT_OPENAI_INSTRUCTIONS_MS
+    fun openAiVoiceGender(voiceId: String): VoiceGender {
+        return openAiVoices.firstOrNull { it.id.equals(voiceId, ignoreCase = true) }?.gender
+            ?: VoiceGender.MALE
     }
 
-    fun defaultGeminiStyle(language: AppLanguage): String = when (language) {
-        AppLanguage.EN -> DEFAULT_GEMINI_STYLE_EN
-        AppLanguage.MS -> DEFAULT_GEMINI_STYLE_MS
+    fun geminiVoiceGender(voiceName: String): VoiceGender {
+        return geminiVoices.firstOrNull { it.id.equals(voiceName, ignoreCase = true) }?.gender
+            ?: VoiceGender.MALE
+    }
+
+    fun defaultOpenAiInstructions(
+        language: AppLanguage,
+        voiceId: String = "onyx"
+    ): String {
+        val isMale = openAiVoiceGender(voiceId) == VoiceGender.MALE
+        return when (language) {
+            AppLanguage.EN -> if (isMale) DEFAULT_OPENAI_INSTRUCTIONS_MALE_EN else DEFAULT_OPENAI_INSTRUCTIONS_FEMALE_EN
+            AppLanguage.MS -> if (isMale) DEFAULT_OPENAI_INSTRUCTIONS_MALE_MS else DEFAULT_OPENAI_INSTRUCTIONS_FEMALE_MS
+        }
+    }
+
+    fun defaultGeminiStyle(
+        language: AppLanguage,
+        voiceName: String = "Charon"
+    ): String {
+        val isMale = geminiVoiceGender(voiceName) == VoiceGender.MALE
+        return when (language) {
+            AppLanguage.EN -> if (isMale) DEFAULT_GEMINI_STYLE_MALE_EN else DEFAULT_GEMINI_STYLE_FEMALE_EN
+            AppLanguage.MS -> if (isMale) DEFAULT_GEMINI_STYLE_MALE_MS else DEFAULT_GEMINI_STYLE_FEMALE_MS
+        }
     }
 }
 
