@@ -33,9 +33,7 @@ class GeminiTtsClient(private val httpClient: OkHttpClient) {
         }
 
         val combinedText = if (!styleInstruction.isNullOrBlank()) {
-            "${styleInstruction.trim()}
-
-$cleanText"
+            "${styleInstruction.trim()}\n\n$cleanText"
         } else {
             cleanText
         }

@@ -6,33 +6,33 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.muzrc.tts.ui.AppShell
-import com.muzrc.tts.ui.i18n.AppLanguage
+import com.muzrc.tts.ui.MainViewModel
 import com.muzrc.tts.ui.i18n.LocalAppStrings
 import com.muzrc.tts.ui.i18n.stringsFor
 import com.muzrc.tts.ui.theme.SuaraTTSTheme
-import com.muzrc.tts.ui.theme.ThemeMode
 
 class MainActivity : ComponentActivity() {
+
+    private lateinit var mainViewModel: MainViewModel
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        setContent {
-            var themeMode by rememberSaveable { mutableStateOf(ThemeMode.SYSTEM) }
-            var language by rememberSaveable { mutableStateOf(AppLanguage.fromCode(null)) }
+        mainViewModel = ViewModelProvider(
+            this,
+            MainViewModel.Factory(application)
+        )[MainViewModel::class.java]
 
-            SuaraTTSTheme(themeMode = themeMode) {
-                CompositionLocalProvider(LocalAppStrings provides stringsFor(language)) {
-                    AppShell(
-                        themeMode = themeMode,
-                        onThemeModeChange = { themeMode = it },
-                        language = language,
-                        onLanguageChange = { language = it }
-                    )
+        setContent {
+            val settings by mainViewModel.settings.collectAsStateWithLifecycle()
+
+            SuaraTTSTheme(themeMode = settings.themeMode) {
+                CompositionLocalProvider(LocalAppStrings provides stringsFor(settings.language)) {
+                    AppShell(viewModel = mainViewModel)
                 }
             }
         }

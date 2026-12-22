@@ -9,7 +9,7 @@ import java.nio.ByteOrder
 
 object WavEncoder {
 
-    private val RATE_REGEX = Regex("rate=(\d+)", RegexOption.IGNORE_CASE)
+    private val RATE_REGEX = Regex("rate=(\\d+)", RegexOption.IGNORE_CASE)
 
     fun parseSampleRateFromMime(mimeType: String?, defaultRate: Int = 24000): Int {
         if (mimeType.isNullOrBlank()) return defaultRate

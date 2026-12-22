@@ -166,7 +166,7 @@ class OfflineTtsEngine(private val context: Context) {
         val engine = tts
         if (engine == null || !_isReady.value) return false
 
-        val lines = text.split(Regex("\n+"))
+        val lines = text.split(Regex("\\n+"))
             .map { it.trim() }
             .filter { it.isNotEmpty() }
         if (lines.isEmpty()) return false
@@ -324,7 +324,7 @@ class OfflineTtsEngine(private val context: Context) {
     private fun splitIntoChunks(text: String, maxLen: Int): List<String> {
         if (text.length <= maxLen) return listOf(text)
         val chunks = mutableListOf<String>()
-        val paragraphs = text.split(Regex("\n+")).map { it.trim() }.filter { it.isNotEmpty() }
+        val paragraphs = text.split(Regex("\\n+")).map { it.trim() }.filter { it.isNotEmpty() }
         val current = StringBuilder()
 
         for (para in paragraphs) {
@@ -344,8 +344,7 @@ class OfflineTtsEngine(private val context: Context) {
                 current.clear()
                 current.append(para)
             } else {
-                if (current.isNotEmpty()) current.append("
-")
+                if (current.isNotEmpty()) current.append("\n")
                 current.append(para)
             }
         }

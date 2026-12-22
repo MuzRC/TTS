@@ -75,7 +75,7 @@ class AudioLibraryRepository(private val context: Context) {
     ): AudioRecord = withContext(Dispatchers.IO) {
         val durationMs = WavEncoder.readAudioDurationMs(file)
         val preview = scriptText.trim()
-            .replace(Regex("\s+"), " ")
+            .replace(Regex("\\s+"), " ")
             .take(110)
 
         val record = AudioRecord(

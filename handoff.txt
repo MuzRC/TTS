@@ -6,11 +6,11 @@ Repositori GitHub : https://github.com/MuzRC/TTS (Branch: main)
 Pakej Aplikasi    : com.muzrc.tts
 Nama Paparan      : SuaraTTS Pro
 Penomboran Versi  : Automatik ikut jumlah commit Git (1.0.<N>, rollover >=100)
-Bahasa UI         : Dwibahasa (English & Bahasa Melayu — tukar segera)
+Bahasa UI         : Dwibahasa (English & Bahasa Melayu — tersimpan kekal)
 Pilihan Suara     : OpenAI (Lelaki & Perempuan), Gemini (Lelaki & Perempuan), Offline Android TTS
 Mod Kunci API     : 100% BYOK/BYOB dalam aplikasi (TIADA kunci API ditanam dalam APK)
-Templat & Skrip   : Mula kosong (tanpa skrip prapasang)
-Status Semasa     : Fasa 2 SELESAI — Menunggu arahan pengguna untuk Fasa 3
+Templat & Skrip   : Mula kosong (tanpa skrip prapasang) + auto-save draft
+Status Semasa     : Pembaikan Fasa 2 + Fasa 3 SELESAI — Menunggu arahan untuk Fasa 4
 
 ========================================================================
 PERATURAN TERAS (ARAHAN INI DILARANG DIPADAM)
@@ -36,21 +36,22 @@ Secrets sedia ada dalam github.com/MuzRC/TTS/settings/secrets/actions:
 - KEY_PASSWORD     : Kata laluan alias kunci.
 
 Mod Kunci API Dalam Aplikasi (100% BYOK/BYOB):
-- OpenAI TTS  : BYOK (kunci sk-... disimpan tempatan melalui SettingsStore DataStore).
-- Gemini TTS  : BYOK (kunci AIza... disimpan tempatan melalui SettingsStore DataStore, dihantar via header x-goog-api-key).
+- OpenAI TTS  : BYOK (kunci sk-... dimasukkan di Tab Tetapan & disimpan tempatan via DataStore).
+- Gemini TTS  : BYOK (kunci AIza... dimasukkan di Tab Tetapan & disimpan tempatan via DataStore).
 - Offline TTS : Enjin TextToSpeech natif Android (100% offline + eksport WAV synthesizeToFile()).
 
 ========================================================================
 SEMAKAN CIRI KEMAS KINI MANUAL (PERATURAN 8)
 ========================================================================
-Status Semasa : PERSEDIAAN MANIFEST, FILEPROVIDER & VERSION.JSON CI/CD SELESAI (Fasa 1); LOGIK KEMAS KINI DIJADUALKAN PADA FASA 4.
+Status Semasa : BUTANG & KAD TETAPAN SEDIA (Fasa 3); LOGIK PENUH DIJADUALKAN PADA FASA 4.
 Keperluan Wajib:
 [x] Kebenaran Manifest sedia (FOREGROUND_SERVICE, FOREGROUND_SERVICE_DATA_SYNC, POST_NOTIFICATIONS, WAKE_LOCK, REQUEST_INSTALL_PACKAGES).
 [x] FileProvider + file_paths.xml (updates_cache & external_updates) sedia.
 [x] GitHub Actions menerbitkan GitHub Release (arm64-v8a & armeabi-v7a) serta mengemas kini version.json automatik.
 [x] BuildConfig.VERSION_JSON_URL menunjuk ke raw version.json pada cawangan main.
-[ ] Butang "Semak Kemas Kini" manual di Tab Tetapan (baca version.json & pilih URL ABI telefon secara automatik).
-[ ] Foreground Service + WakeLock muat turun berterusan semasa skrin dimatikan (screen off).
+[x] Kad & butang "Semak Kemas Kini" tersedia pada Tab Tetapan.
+[ ] Pembaca version.json + pemilih URL automatik mengikut ABI telefon (arm64-v8a / armeabi-v7a).
+[ ] Foreground Service + WakeLock muat turun berterusan semasa skrin dimatikan (screen off) dengan notifikasi kemajuan.
 [ ] Pemasangan APK automatik selepas muat turun selesai tanpa membekukan UI (bebas install freeze).
 
 ========================================================================
@@ -60,25 +61,23 @@ SENARAI KERJA (REKOD KEMAJUAN)
 [A] SUDAH DILAKSANAKAN
 - Fasa 0: Analisis fail HTML asal, penentuan seni bina Natif Kotlin + Jetpack Compose + Material 3, pengesahan repositori MuzRC/TTS, nama "SuaraTTS Pro", suara lelaki + perempuan OpenAI & Gemini, dwibahasa EN/BM, dan templat mula kosong.
 - Fasa 1 (v2): Asas projek Gradle 8.9 / AGP 8.7.3 / Kotlin 2.0.21 / Compose M3, GitHub Actions workflow split ABI (arm64-v8a & armeabi-v7a) + release notes Gemini + version.json, 100% BYOK tanpa kunci API dalam APK, Manifest, FileProvider, ProGuard/R8, tema Emerald/Slate, dwibahasa EN/BM, dan rangka navigasi 3 tab.
-- Fasa 2: Lapisan data, repositori, & enjin audio lengkap (tiada fail Fasa 1 dijana semula):
-  * TtsModels.kt: Model data & katalog penuh suara lelaki + perempuan OpenAI (10 suara: onyx, echo, ash, fable, ballad, nova, shimmer, alloy, coral, sage) dan Gemini (10 suara: Charon, Orus, Fenrir, Puck, Alnilam, Kore, Aoede, Leda, Zephyr, Callirrhoe), model OpenAI (gpt-4o-mini-tts, tts-1, tts-1-hd), templat kosong, dan kamus sebutan.
-  * SettingsStore.kt: Storan kekal DataStore untuk tema, bahasa, kunci BYOK OpenAI & Gemini, konfigurasi 3 enjin, auto-save draft skrip kosong, senarai templat kosong, dan kamus sebutan.
-  * PronunciationProcessor.kt: Pemproses gantian sebutan selamat dengan sempadan perkataan sebelum penjanaan audio.
-  * WavEncoder.kt: Penukar PCM 16-bit (24kHz / kadar dinamik) kepada fail WAV RIFF natif, pencantum WAV untuk skrip panjang offline, dan pembaca durasi audio.
-  * OpenAiTtsClient.kt: Klien OkHttp OpenAI TTS (MP3) dengan sokongan arahan nada gpt-4o-mini-tts & pengendalian ralat 401/429.
-  * GeminiTtsClient.kt: Klien OkHttp Gemini TTS (gemini-2.5-flash-preview-tts) dengan header x-goog-api-key & penukaran automatik PCM -> WAV.
-  * OfflineTtsEngine.kt: Enjin Android TextToSpeech natif dengan susunan keutamaan suara ms-MY, sorotan perenggan masa nyata, dan eksport WAV synthesizeToFile() termasuk pecahan automatik untuk skrip panjang.
-  * AudioLibraryRepository.kt: Pustaka audio kekal dalam filesDir/audio/ dengan indeks JSON atomik & sokongan FileProvider URI untuk perkongsian.
-  * MediaStoreExporter.kt: Pengeksport ke folder awam Music/SuaraTTS Pro dan Download/SuaraTTS Pro serasi Android 10+ (MediaStore) dan Android 8–9.
-  * AudioPlayerController.kt: Pemain audio MediaPlayer dengan pengurusan AudioFocus (API 26+), kawalan main/jeda/seekbar, dan kemas kini kemajuan 200ms.
-  * AppContainer.kt: Bekas kebergantungan ringan untuk menyambungkan semua perkhidmatan ke ViewModel & UI Fasa 3.
+- Fasa 2 + Pembaikan Kompilasi Kotlin:
+  * Semua 11 fail lapisan data & enjin audio dibina (TtsModels, SettingsStore, PronunciationProcessor, WavEncoder, OpenAiTtsClient, GeminiTtsClient, OfflineTtsEngine, AudioLibraryRepository, MediaStoreExporter, AudioPlayerController, AppContainer).
+  * Pembaikan ralat aksara escape (\n, \d, \s) dalam 4 fail: OfflineTtsEngine.kt, WavEncoder.kt, AudioLibraryRepository.kt, GeminiTtsClient.kt.
+- Fasa 3 (Antaramuka Penuh Material 3 & ViewModel):
+  * MainViewModel.kt: Penyelarasan penuh 3 enjin TTS, auto-save draft skrip kosong, templat kosong, kamus sebutan, pustaka kekal, eksport MediaStore, pemain audio, dan penyimpanan kekal tema/bahasa/kunci BYOK (dengan Factory mesra R8).
+  * StudioScreen.kt: Kotak skrip mula kosong, cip tindakan pantas (Tampal/Salin/Kosongkan/Templat/Sebutan), pemilih 3 enjin (OpenAI/Gemini/Offline), penapis jantina suara (Semua/Lelaki/Perempuan), kawalan kelajuan/nada/arahan gaya, pratetap lelaki offline, sorotan perenggan langsung, eksport WAV offline, dan amaran pantas ke Tetapan jika kunci API belum diisi.
+  * AudioPlayerCard.kt: Pemain audio mini dengan seekbar, paparan saiz/durasi, menu Simpan ke Music atau Download, dan butang Kongsi terus.
+  * StudioSheets.kt: Bottom sheet Templat Tersimpan (mula kosong) dan Kamus Sebutan (mula kosong).
+  * LibraryScreen.kt: Pustaka audio kekal dengan pemain aktif, lencana enjin, butang Main/Jeda, Simpan ke storan, Kongsi, Padam satu item, dan Kosongkan Semua dengan dialog pengesahan.
+  * SettingsScreen.kt: Pengurusan kunci API OpenAI & Gemini (100% BYOK) dengan Tunjuk/Sorok & status Tersedia/Belum Diisi, penukar tema Sistem/Terang/Gelap kekal, penukar bahasa EN/BM kekal, dan kad Kemas Kini Aplikasi sedia untuk Fasa 4.
+  * AppShell.kt, MainActivity.kt & AppStrings.kt: Sambungan penuh ke MainViewModel, SnackbarHost, Share Intent melalui FileProvider, dan rentetan dwibahasa EN/BM lengkap.
 
 [B] SEDANG DILAKSANAKAN
-- Menunggu pengguna ekstrak & push Fasa 2 serta memberi arahan untuk menjana Fasa 3.
+- Menunggu pengguna ekstrak & push pakej gabungan (Pembaikan Fasa 2 + Fasa 3), uji binaan APK di GitHub Actions, dan beri arahan untuk memulakan Fasa 4.
 
 [C] DALAM PERANCANGAN (PELAN BERFASA)
-- Fasa 3: ViewModel utama & antaramuka penuh Material 3 (Tab Studio lengkap dengan kotak skrip mula kosong + auto-save draft + bottom sheet Templat & Kamus Sebutan + pemilih 3 enjin + penapis suara lelaki/perempuan + pemain audio mini + butang Kongsi/Simpan; Tab Pustaka lengkap; Tab Tetapan lengkap dengan pengurusan kunci BYOK OpenAI & Gemini, tema, dan bahasa tersimpan kekal).
-- Fasa 4: Sistem Kemas Kini Manual dalam aplikasi (pembaca version.json dengan pilihan automatik arm64-v8a/armeabi-v7a, Foreground Service muat turun screen-off + WakeLock, auto-install APK bebas freeze) + semakan akhir.
+- Fasa 4: Sistem Kemas Kini Manual dalam aplikasi (pembaca version.json dengan pilihan automatik arm64-v8a/armeabi-v7a, Foreground Service muat turun screen-off + WakeLock + notifikasi kemajuan, dialog nota keluaran, auto-install APK melalui FileProvider tanpa install freeze) + semakan akhir keseluruhan aplikasi.
 
 ========================================================================
 REKOD STRUKTUR FAIL PROJEK
@@ -123,10 +122,18 @@ MuzRC/TTS/
             │   │       └── PronunciationProcessor.kt
             │   └── ui/
             │       ├── AppShell.kt
+            │       ├── MainViewModel.kt
+            │       ├── components/
+            │       │   ├── AudioPlayerCard.kt
+            │       │   └── StudioSheets.kt
             │       ├── i18n/
             │       │   └── AppStrings.kt
             │       ├── navigation/
             │       │   └── AppDestination.kt
+            │       ├── screens/
+            │       │   ├── LibraryScreen.kt
+            │       │   ├── SettingsScreen.kt
+            │       │   └── StudioScreen.kt
             │       └── theme/
             │           ├── Color.kt
             │           ├── Theme.kt
@@ -146,20 +153,22 @@ MuzRC/TTS/
                 └── xml/
                     └── file_paths.xml
 
-Perubahan Dalam Pakej ZIP Ini (SuaraTTS_Pro_Fasa2.zip):
-+ DITAMBAH (11 fail baharu Fasa 2 — tiada fail Fasa 1 dijana semula):
-  - app/src/main/java/com/muzrc/tts/data/model/TtsModels.kt
-  - app/src/main/java/com/muzrc/tts/data/util/PronunciationProcessor.kt
-  - app/src/main/java/com/muzrc/tts/data/local/SettingsStore.kt
-  - app/src/main/java/com/muzrc/tts/data/audio/WavEncoder.kt
-  - app/src/main/java/com/muzrc/tts/data/network/OpenAiTtsClient.kt
-  - app/src/main/java/com/muzrc/tts/data/network/GeminiTtsClient.kt
+Perubahan Dalam Pakej ZIP Ini (SuaraTTS_Pro_Fasa2Fix_Fasa3.zip):
++ DITAMBAH (6 fail baharu Fasa 3):
+  - app/src/main/java/com/muzrc/tts/ui/MainViewModel.kt
+  - app/src/main/java/com/muzrc/tts/ui/components/AudioPlayerCard.kt
+  - app/src/main/java/com/muzrc/tts/ui/components/StudioSheets.kt
+  - app/src/main/java/com/muzrc/tts/ui/screens/StudioScreen.kt
+  - app/src/main/java/com/muzrc/tts/ui/screens/LibraryScreen.kt
+  - app/src/main/java/com/muzrc/tts/ui/screens/SettingsScreen.kt
+* DIUBAH (8 fail — 4 pembaikan escape Fasa 2 + 3 sambungan UI Fasa 3 + handoff.txt):
   - app/src/main/java/com/muzrc/tts/data/audio/OfflineTtsEngine.kt
+  - app/src/main/java/com/muzrc/tts/data/audio/WavEncoder.kt
   - app/src/main/java/com/muzrc/tts/data/local/AudioLibraryRepository.kt
-  - app/src/main/java/com/muzrc/tts/data/audio/MediaStoreExporter.kt
-  - app/src/main/java/com/muzrc/tts/data/audio/AudioPlayerController.kt
-  - app/src/main/java/com/muzrc/tts/data/AppContainer.kt
-* DIUBAH (1 fail):
+  - app/src/main/java/com/muzrc/tts/data/network/GeminiTtsClient.kt
+  - app/src/main/java/com/muzrc/tts/ui/i18n/AppStrings.kt
+  - app/src/main/java/com/muzrc/tts/ui/AppShell.kt
+  - app/src/main/java/com/muzrc/tts/MainActivity.kt
   - handoff.txt
 - DIPADAM:
   - (Tiada)
