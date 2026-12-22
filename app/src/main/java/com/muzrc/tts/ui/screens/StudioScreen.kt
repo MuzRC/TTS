@@ -106,7 +106,7 @@ fun StudioScreen(
     onClearScript: () -> Unit,
     onSelectEngine: (TtsEngine) -> Unit,
     onUpdateOpenAi: (String, String, Float, String) -> Unit,
-    onUpdateGemini: (String, String) -> Unit,
+    onUpdateGemini: (String, String, String) -> Unit,
     onUpdateOffline: (String, Float, Float) -> Unit,
     onApplyMalePreset: () -> Unit,
     onRefreshOfflineVoices: () -> Unit,
@@ -615,14 +615,16 @@ private fun GeminiPanel(
     settings: AppSettings,
     isGenerating: Boolean,
     generationError: String?,
-    onUpdateGemini: (String, String) -> Unit,
+    onUpdateGemini: (String, String, String) -> Unit,
     onGenerate: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
     val strings = LocalAppStrings.current
+    var modelExpanded by remember { mutableStateOf(false) }
     var voiceExpanded by remember { mutableStateOf(false) }
     var genderFilter by rememberSaveable { mutableStateOf(GenderFilter.ALL) }
 
+    val selectedModel = TtsCatalog.geminiModelById(settings.geminiModel)
     val filteredVoices = filterVoicesByGender(TtsCatalog.geminiVoices, genderFilter)
     val selectedVoice = TtsCatalog.geminiVoices.firstOrNull { it.id == settings.geminiVoice }
         ?: TtsCatalog.geminiVoices.first()
@@ -650,6 +652,58 @@ private fun GeminiPanel(
                 )
             }
 
+            // Gemini TTS Model dropdown (4 models, separate 10 RPD quota each)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                ExposedDropdownMenuBox(
+                    expanded = modelExpanded,
+                    onExpandedChange = { modelExpanded = !modelExpanded }
+                ) {
+                    OutlinedTextField(
+                        value = selectedModel.label(settings.language),
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text(strings.geminiModelLabel) },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = modelExpanded) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .menuAnchor(MenuAnchorType.PrimaryNotEditable),
+                        shape = RoundedCornerShape(14.dp)
+                    )
+                    ExposedDropdownMenu(
+                        expanded = modelExpanded,
+                        onDismissRequest = { modelExpanded = false }
+                    ) {
+                        TtsCatalog.geminiModels.forEach { model ->
+                            DropdownMenuItem(
+                                text = {
+                                    Column {
+                                        Text(
+                                            text = model.label(settings.language),
+                                            style = MaterialTheme.typography.bodyLarge
+                                        )
+                                        Text(
+                                            text = model.id,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                },
+                                onClick = {
+                                    modelExpanded = false
+                                    onUpdateGemini(model.id, settings.geminiVoice, settings.geminiStyle)
+                                }
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text = strings.geminiModelQuotaHint,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+            }
+
             // Gender filter chips (auto-switches active voice if current voice gender differs)
             GenderFilterRow(
                 selected = genderFilter,
@@ -657,7 +711,7 @@ private fun GeminiPanel(
                     genderFilter = newFilter
                     val candidates = filterVoicesByGender(TtsCatalog.geminiVoices, newFilter)
                     if (candidates.isNotEmpty() && candidates.none { it.id == settings.geminiVoice }) {
-                        onUpdateGemini(candidates.first().id, settings.geminiStyle)
+                        onUpdateGemini(settings.geminiModel, candidates.first().id, settings.geminiStyle)
                     }
                 }
             )
@@ -696,7 +750,7 @@ private fun GeminiPanel(
                             },
                             onClick = {
                                 voiceExpanded = false
-                                onUpdateGemini(voice.id, settings.geminiStyle)
+                                onUpdateGemini(settings.geminiModel, voice.id, settings.geminiStyle)
                             }
                         )
                     }
@@ -713,8 +767,13 @@ private fun GeminiPanel(
                     TextButton(
                         onClick = {
                             onUpdateGemini(
+                                settings.geminiModel,
                                 settings.geminiVoice,
-                                TtsCatalog.defaultGeminiStyle(settings.language, settings.geminiVoice)
+                                TtsCatalog.defaultGeminiStyle(
+                                    language = settings.language,
+                                    voiceName = settings.geminiVoice,
+                                    modelId = settings.geminiModel
+                                )
                             )
                         }
                     ) {
@@ -723,7 +782,7 @@ private fun GeminiPanel(
                 }
                 OutlinedTextField(
                     value = settings.geminiStyle,
-                    onValueChange = { onUpdateGemini(settings.geminiVoice, it) },
+                    onValueChange = { onUpdateGemini(settings.geminiModel, settings.geminiVoice, it) },
                     placeholder = { Text(strings.geminiStylePlaceholder) },
                     minLines = 2,
                     maxLines = 4,

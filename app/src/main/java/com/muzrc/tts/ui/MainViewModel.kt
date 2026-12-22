@@ -14,7 +14,6 @@ import com.muzrc.tts.data.model.AudioRecord
 import com.muzrc.tts.data.model.DeviceTtsVoice
 import com.muzrc.tts.data.model.PronunciationRule
 import com.muzrc.tts.data.model.ScriptTemplate
-import com.muzrc.tts.data.model.TtsCatalog
 import com.muzrc.tts.data.model.TtsEngine
 import com.muzrc.tts.data.model.TtsResult
 import com.muzrc.tts.data.util.PronunciationProcessor
@@ -159,6 +158,11 @@ class MainViewModel(private val app: Application) : ViewModel() {
         viewModelScope.launch { container.settingsStore.setSelectedEngine(engine) }
     }
 
+    fun setGeminiModel(model: String) {
+        _generationError.value = null
+        viewModelScope.launch { container.settingsStore.setGeminiModel(model) }
+    }
+
     fun updateOpenAiConfig(
         model: String = settings.value.openAiModel,
         voice: String = settings.value.openAiVoice,
@@ -171,11 +175,13 @@ class MainViewModel(private val app: Application) : ViewModel() {
     }
 
     fun updateGeminiConfig(
+        model: String = settings.value.geminiModel,
         voice: String = settings.value.geminiVoice,
         style: String = settings.value.geminiStyle
     ) {
+        _generationError.value = null
         viewModelScope.launch {
-            container.settingsStore.updateGeminiConfig(voice, style)
+            container.settingsStore.updateGeminiConfig(model, voice, style)
         }
     }
 
@@ -264,6 +270,7 @@ class MainViewModel(private val app: Application) : ViewModel() {
         }
 
         val processedText = prepareSpeechText(rawText)
+        val selectedModel = current.geminiModel
         viewModelScope.launch {
             _isGenerating.value = true
             _generationError.value = null
@@ -275,7 +282,7 @@ class MainViewModel(private val app: Application) : ViewModel() {
                     text = processedText,
                     voiceName = current.geminiVoice,
                     styleInstruction = current.geminiStyle,
-                    model = TtsCatalog.GEMINI_TTS_MODEL
+                    model = selectedModel
                 )
             ) {
                 is TtsResult.Success -> {
@@ -283,7 +290,7 @@ class MainViewModel(private val app: Application) : ViewModel() {
                         bytes = result.data,
                         engine = TtsEngine.GEMINI,
                         voiceName = current.geminiVoice,
-                        modelName = TtsCatalog.GEMINI_TTS_MODEL,
+                        modelName = selectedModel,
                         scriptText = rawText
                     )
                     _activeRecord.value = saved

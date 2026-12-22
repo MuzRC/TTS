@@ -21,7 +21,7 @@ class GeminiTtsClient(private val httpClient: OkHttpClient) {
         text: String,
         voiceName: String,
         styleInstruction: String? = null,
-        model: String = TtsCatalog.GEMINI_TTS_MODEL
+        model: String = TtsCatalog.DEFAULT_GEMINI_TTS_MODEL
     ): TtsResult<ByteArray> = withContext(Dispatchers.IO) {
         val cleanKey = apiKey.trim()
         val cleanText = text.trim()
@@ -33,43 +33,63 @@ class GeminiTtsClient(private val httpClient: OkHttpClient) {
             return@withContext TtsResult.Error("Script text cannot be empty.")
         }
 
+        val modelOption = TtsCatalog.geminiModelById(model)
+        val resolvedModelId = modelOption.id
         val voiceGender = TtsCatalog.geminiVoiceGender(voiceName)
-        val combinedText = buildAnchoredPrompt(
-            cleanText = cleanText,
-            styleInstruction = styleInstruction,
-            gender = voiceGender
-        )
+
+        val partJson = if (modelOption.usesSpeechMetadata) {
+            // Gemini 3.8 TTS reads `text` verbatim; keep delivery style strictly in `speechMetadata.style`
+            val styleText = buildSpeechMetadataStyle(
+                styleInstruction = styleInstruction,
+                gender = voiceGender
+            )
+            JSONObject().apply {
+                put("text", cleanText)
+                if (styleText.isNotBlank()) {
+                    put("speechMetadata", JSONObject().put("style", styleText))
+                }
+            }
+        } else {
+            // Legacy Gemini 2.5 & 3.1 TTS use prompt prefix + low temperature to prevent voice drift
+            val combinedText = buildLegacyAnchoredPrompt(
+                cleanText = cleanText,
+                styleInstruction = styleInstruction,
+                gender = voiceGender
+            )
+            JSONObject().put("text", combinedText)
+        }
+
+        val generationConfigJson = JSONObject().apply {
+            if (!modelOption.usesSpeechMetadata) {
+                put("temperature", LEGACY_VOICE_LOCK_TEMPERATURE)
+            }
+            put("responseModalities", JSONArray().put("AUDIO"))
+            put(
+                "speechConfig",
+                JSONObject().put(
+                    "voiceConfig",
+                    JSONObject().put(
+                        "prebuiltVoiceConfig",
+                        JSONObject().put("voiceName", voiceName)
+                    )
+                )
+            )
+        }
 
         val payload = JSONObject().apply {
             put(
                 "contents",
                 JSONArray().put(
-                    JSONObject().put(
-                        "parts",
-                        JSONArray().put(JSONObject().put("text", combinedText))
-                    )
+                    JSONObject().apply {
+                        put("role", "user")
+                        put("parts", JSONArray().put(partJson))
+                    }
                 )
             )
-            put(
-                "generationConfig",
-                JSONObject().apply {
-                    put("temperature", VOICE_LOCK_TEMPERATURE)
-                    put("responseModalities", JSONArray().put("AUDIO"))
-                    put(
-                        "speechConfig",
-                        JSONObject().put(
-                            "voiceConfig",
-                            JSONObject().put(
-                                "prebuiltVoiceConfig",
-                                JSONObject().put("voiceName", voiceName)
-                            )
-                        )
-                    )
-                }
-            )
+            put("generationConfig", generationConfigJson)
         }
 
-        val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent"
+        val url = "https://generativelanguage.googleapis.com/v1beta/models/$resolvedModelId:generateContent"
         val requestBody = payload.toString().toRequestBody(JSON_MEDIA_TYPE)
         val request = Request.Builder()
             .url(url)
@@ -86,7 +106,7 @@ class GeminiTtsClient(private val httpClient: OkHttpClient) {
                     val friendly = when (response.code) {
                         400 -> serverMsg ?: "Invalid Gemini TTS request (400)."
                         401, 403 -> "Invalid or unauthorized Gemini API key (${response.code})."
-                        429 -> "Gemini API rate limit or quota exceeded (429)."
+                        429 -> "Rate limit / daily quota reached for $resolvedModelId (429). Switch to another Gemini TTS model to use its separate 10 RPD quota."
                         else -> serverMsg ?: "Gemini API error (${response.code})."
                     }
                     return@withContext TtsResult.Error(friendly, response.code)
@@ -136,7 +156,23 @@ class GeminiTtsClient(private val httpClient: OkHttpClient) {
         }
     }
 
-    private fun buildAnchoredPrompt(
+    private fun buildSpeechMetadataStyle(
+        styleInstruction: String?,
+        gender: VoiceGender
+    ): String {
+        val genderAnchor = when (gender) {
+            VoiceGender.MALE -> "consistent, clear, deep adult male voice"
+            VoiceGender.FEMALE -> "consistent, clear, natural adult female voice"
+        }
+        val userStyle = styleInstruction?.trim()?.trimEnd(':')?.trim().orEmpty()
+        return if (userStyle.isNotBlank()) {
+            "$genderAnchor; $userStyle"
+        } else {
+            genderAnchor
+        }
+    }
+
+    private fun buildLegacyAnchoredPrompt(
         cleanText: String,
         styleInstruction: String?,
         gender: VoiceGender
@@ -153,7 +189,9 @@ class GeminiTtsClient(private val httpClient: OkHttpClient) {
         } else {
             genderDirective
         }
-        return "$header\n\n$cleanText"
+        return "$header
+
+$cleanText"
     }
 
     private fun extractErrorMessage(rawBody: String): String? {
@@ -165,7 +203,7 @@ class GeminiTtsClient(private val httpClient: OkHttpClient) {
     }
 
     companion object {
-        private const val VOICE_LOCK_TEMPERATURE = 0.2
+        private const val LEGACY_VOICE_LOCK_TEMPERATURE = 0.2
         private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
     }
 }

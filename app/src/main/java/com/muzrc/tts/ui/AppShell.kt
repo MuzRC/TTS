@@ -272,6 +272,7 @@ fun AppShell(viewModel: MainViewModel) {
                     updateState = updateState,
                     onSaveOpenAiKey = viewModel::saveOpenAiApiKey,
                     onSaveGeminiKey = viewModel::saveGeminiApiKey,
+                    onGeminiModelChange = viewModel::setGeminiModel,
                     onThemeModeChange = viewModel::setThemeMode,
                     onLanguageChange = viewModel::setLanguage,
                     onCheckUpdate = viewModel::checkForUpdates,

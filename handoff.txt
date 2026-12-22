@@ -8,9 +8,10 @@ Nama Paparan      : SuaraTTS Pro
 Penomboran Versi  : Automatik ikut jumlah commit Git (1.0.<N>, rollover >=100)
 Bahasa UI         : Dwibahasa (English & Bahasa Melayu — tersimpan kekal)
 Pilihan Suara     : OpenAI (Lelaki & Perempuan), Gemini (Lelaki & Perempuan), Offline Android TTS
+Pilihan Model TTS : Gemini 3.8 Flash TTS (Lalai), 3.8 Flash-Lite TTS, 3.1 Flash TTS Preview, 2.5 Flash TTS Preview
 Mod Kunci API     : 100% BYOK/BYOB dalam aplikasi (TIADA kunci API ditanam dalam APK)
 Templat & Skrip   : Mula kosong (tanpa skrip prapasang) + auto-save draft
-Status Semasa     : Semua 4 Fasa Selesai + Pembaikan Kestabilan Suara Lelaki Gemini
+Status Semasa     : Semua 4 Fasa Selesai + Pembaikan Suara Gemini + Pemilih 4 Model Gemini TTS
 
 ========================================================================
 PERATURAN TERAS (ARAHAN INI DILARANG DIPADAM)
@@ -67,12 +68,19 @@ SENARAI KERJA (REKOD KEMAJUAN)
   * GeminiTtsClient.kt: Tetapkan temperature=0.2 dalam generationConfig dan tambah arahan pengunci jantina suara automatik (Lelaki/Perempuan) berdasarkan voiceName supaya Gemini TTS tidak hanyut ke suara perempuan pada janaan berulang.
   * StudioScreen.kt: Cip penapis Lelaki/Perempuan pada panel Gemini & OpenAI kini menukar suara aktif secara automatik jika suara sebelumnya berlainan jantina, serta memaparkan tag jantina pada medan suara & dropdown.
   * TtsModels.kt: Tambah fungsi semakan jantina suara (geminiVoiceGender, openAiVoiceGender) dan laraskan teks pratetap Lalai (Default) mengikut jantina suara aktif.
+- Penambahbaikan #2 (Pemilih 4 Model Gemini TTS + Sokongan Skema Gemini 3.8):
+  * TtsModels.kt: Tambah GeminiModelOption & katalog 4 model Gemini TTS (gemini-3.8-flash-tts sebagai lalai, gemini-3.8-flash-lite-tts, gemini-3.1-flash-tts-preview, gemini-2.5-flash-preview-tts), medan geminiModel dalam AppSettings, dan pratetap gaya khusus untuk Gemini 3.8 vs legasi.
+  * SettingsStore.kt: Tambah simpanan kekal DataStore (gemini_model) dengan fungsi setGeminiModel() dan updateGeminiConfig(model, voice, style).
+  * GeminiTtsClient.kt: Tambah laluan endpoint dinamik mengikut model dipilih; asingkan skema permintaan secara automatik (Gemini 3.8 menghantar skrip verbatim dalam `text` + arahan gaya/jantina dalam `speechMetadata.style`; model legasi 3.1/2.5 mengekalkan prompt berangkai + temperature=0.2); tambah mesej ralat HTTP 429 yang mencadangkan penukaran model TTS.
+  * MainViewModel.kt & AppShell.kt: Sambungkan aliran pilihan model Gemini dari DataStore ke kedua-dua skrin (Studio & Tetapan) dan simpan nama model sebenar dalam rekod Pustaka Audio.
+  * StudioScreen.kt & SettingsScreen.kt: Tambah dropdown pilihan 4 model Gemini TTS + petunjuk kuota 10 RPD berasingan pada Panel Gemini di Studio dan bahagian Kunci API di Tetapan.
+  * AppStrings.kt: Tambah label dwibahasa EN/BM untuk pemilih model Gemini TTS dan nota kuota 10 RPD.
 
 [B] SEDANG DILAKSANAKAN
-- Menunggu pengguna ekstrak & push pembaikan kestabilan suara Gemini dan menguji janaan berulang di peranti.
+- Menunggu pengguna ekstrak & push pakej SuaraTTS_Pro_GeminiMultiModel.zip ke GitHub dan menguji janaan audio merentasi model Gemini 3.8 Flash TTS, 3.8 Flash-Lite TTS, 3.1 Flash TTS, dan 2.5 Flash TTS di peranti.
 
 [C] DALAM PERANCANGAN
-- Pembaikan atau penambahbaikan lanjutan mengikut hasil ujian pengguna di peranti.
+- Pembaikan atau penambahbaikan lanjutan mengikut hasil ujian pengguna di peranti (cth. ciri pilihan Auto-Semak Skrip BM guna Gemini 3.5 Flash Lite atau mod Live Audio jika diperlukan).
 
 ========================================================================
 REKOD STRUKTUR FAIL PROJEK
@@ -154,13 +162,18 @@ MuzRC/TTS/
                 └── xml/
                     └── file_paths.xml
 
-Perubahan Dalam Pakej ZIP Ini (SuaraTTS_Pro_Fix_GeminiVoice.zip):
+Perubahan Dalam Pakej ZIP Ini (SuaraTTS_Pro_GeminiMultiModel.zip):
 + DITAMBAH:
   - (Tiada)
-* DIUBAH (4 fail):
+* DIUBAH (9 fail):
   - app/src/main/java/com/muzrc/tts/data/model/TtsModels.kt
+  - app/src/main/java/com/muzrc/tts/data/local/SettingsStore.kt
   - app/src/main/java/com/muzrc/tts/data/network/GeminiTtsClient.kt
+  - app/src/main/java/com/muzrc/tts/ui/i18n/AppStrings.kt
+  - app/src/main/java/com/muzrc/tts/ui/MainViewModel.kt
   - app/src/main/java/com/muzrc/tts/ui/screens/StudioScreen.kt
+  - app/src/main/java/com/muzrc/tts/ui/screens/SettingsScreen.kt
+  - app/src/main/java/com/muzrc/tts/ui/AppShell.kt
   - handoff.txt
 - DIPADAM:
   - (Tiada)

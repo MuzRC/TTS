@@ -25,6 +25,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -32,6 +36,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -49,6 +54,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.muzrc.tts.BuildConfig
 import com.muzrc.tts.data.model.AppSettings
+import com.muzrc.tts.data.model.TtsCatalog
 import com.muzrc.tts.ui.components.formatFileSize
 import com.muzrc.tts.ui.i18n.AppLanguage
 import com.muzrc.tts.ui.i18n.LocalAppStrings
@@ -56,12 +62,14 @@ import com.muzrc.tts.ui.theme.ThemeMode
 import com.muzrc.tts.updater.UpdatePhase
 import com.muzrc.tts.updater.UpdateUiState
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
     updateState: UpdateUiState,
     onSaveOpenAiKey: (String) -> Unit,
     onSaveGeminiKey: (String) -> Unit,
+    onGeminiModelChange: (String) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onLanguageChange: (AppLanguage) -> Unit,
     onCheckUpdate: () -> Unit,
@@ -75,6 +83,9 @@ fun SettingsScreen(
     var geminiInput by remember { mutableStateOf(settings.geminiApiKey) }
     var showOpenAi by remember { mutableStateOf(false) }
     var showGemini by remember { mutableStateOf(false) }
+    var geminiModelExpanded by remember { mutableStateOf(false) }
+
+    val selectedGeminiModel = TtsCatalog.geminiModelById(settings.geminiModel)
 
     LaunchedEffect(settings.openAiApiKey) {
         openAiInput = settings.openAiApiKey
@@ -150,6 +161,66 @@ fun SettingsScreen(
                         onSaveGeminiKey("")
                     }
                 )
+
+                HorizontalDivider()
+
+                // Default Gemini TTS Model Selector
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = strings.settingsDefaultGeminiModel,
+                        style = MaterialTheme.typography.labelLarge
+                    )
+
+                    ExposedDropdownMenuBox(
+                        expanded = geminiModelExpanded,
+                        onExpandedChange = { geminiModelExpanded = !geminiModelExpanded }
+                    ) {
+                        OutlinedTextField(
+                            value = selectedGeminiModel.label(settings.language),
+                            onValueChange = {},
+                            readOnly = true,
+                            trailingIcon = {
+                                ExposedDropdownMenuDefaults.TrailingIcon(expanded = geminiModelExpanded)
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .menuAnchor(MenuAnchorType.PrimaryNotEditable),
+                            shape = RoundedCornerShape(14.dp)
+                        )
+                        ExposedDropdownMenu(
+                            expanded = geminiModelExpanded,
+                            onDismissRequest = { geminiModelExpanded = false }
+                        ) {
+                            TtsCatalog.geminiModels.forEach { model ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Column {
+                                            Text(
+                                                text = model.label(settings.language),
+                                                style = MaterialTheme.typography.bodyLarge
+                                            )
+                                            Text(
+                                                text = model.id,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    },
+                                    onClick = {
+                                        geminiModelExpanded = false
+                                        onGeminiModelChange(model.id)
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    Text(
+                        text = strings.geminiModelQuotaHint,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
 

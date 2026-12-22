@@ -12,6 +12,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.muzrc.tts.data.model.AppSettings
 import com.muzrc.tts.data.model.PronunciationRule
 import com.muzrc.tts.data.model.ScriptTemplate
+import com.muzrc.tts.data.model.TtsCatalog
 import com.muzrc.tts.data.model.TtsEngine
 import com.muzrc.tts.ui.i18n.AppLanguage
 import com.muzrc.tts.ui.theme.ThemeMode
@@ -38,6 +39,7 @@ class SettingsStore(private val context: Context) {
         val OPENAI_VOICE = stringPreferencesKey("openai_voice")
         val OPENAI_SPEED = floatPreferencesKey("openai_speed")
         val OPENAI_INSTRUCTIONS = stringPreferencesKey("openai_instructions")
+        val GEMINI_MODEL = stringPreferencesKey("gemini_model")
         val GEMINI_VOICE = stringPreferencesKey("gemini_voice")
         val GEMINI_STYLE = stringPreferencesKey("gemini_style")
         val OFFLINE_VOICE_NAME = stringPreferencesKey("offline_voice_name")
@@ -63,6 +65,16 @@ class SettingsStore(private val context: Context) {
             runCatching { ThemeMode.valueOf(raw) }.getOrNull()
         } ?: ThemeMode.SYSTEM
 
+        val storedGeminiModel = prefs[Keys.GEMINI_MODEL]
+        val resolvedGeminiModel = if (
+            !storedGeminiModel.isNullOrBlank() &&
+            TtsCatalog.geminiModels.any { it.id == storedGeminiModel }
+        ) {
+            storedGeminiModel
+        } else {
+            TtsCatalog.DEFAULT_GEMINI_TTS_MODEL
+        }
+
         AppSettings(
             themeMode = theme,
             language = AppLanguage.fromCode(prefs[Keys.LANGUAGE]),
@@ -73,6 +85,7 @@ class SettingsStore(private val context: Context) {
             openAiVoice = prefs[Keys.OPENAI_VOICE] ?: "onyx",
             openAiSpeed = prefs[Keys.OPENAI_SPEED] ?: 0.88f,
             openAiInstructions = prefs[Keys.OPENAI_INSTRUCTIONS].orEmpty(),
+            geminiModel = resolvedGeminiModel,
             geminiVoice = prefs[Keys.GEMINI_VOICE] ?: "Charon",
             geminiStyle = prefs[Keys.GEMINI_STYLE].orEmpty(),
             offlineVoiceName = prefs[Keys.OFFLINE_VOICE_NAME].orEmpty(),
@@ -113,6 +126,11 @@ class SettingsStore(private val context: Context) {
         context.settingsDataStore.edit { it[Keys.SELECTED_ENGINE] = engine.id }
     }
 
+    suspend fun setGeminiModel(model: String) {
+        val validId = TtsCatalog.geminiModelById(model).id
+        context.settingsDataStore.edit { it[Keys.GEMINI_MODEL] = validId }
+    }
+
     suspend fun updateOpenAiConfig(
         model: String,
         voice: String,
@@ -128,10 +146,13 @@ class SettingsStore(private val context: Context) {
     }
 
     suspend fun updateGeminiConfig(
+        model: String,
         voice: String,
         style: String
     ) {
+        val validModelId = TtsCatalog.geminiModelById(model).id
         context.settingsDataStore.edit {
+            it[Keys.GEMINI_MODEL] = validModelId
             it[Keys.GEMINI_VOICE] = voice
             it[Keys.GEMINI_STYLE] = style
         }

@@ -49,9 +49,22 @@ data class OpenAiModelOption(
     }
 }
 
+data class GeminiModelOption(
+    val id: String,
+    val labelEn: String,
+    val labelMs: String,
+    val usesSpeechMetadata: Boolean
+) {
+    fun label(language: AppLanguage): String = when (language) {
+        AppLanguage.EN -> labelEn
+        AppLanguage.MS -> labelMs
+    }
+}
+
 object TtsCatalog {
 
-    const val GEMINI_TTS_MODEL = "gemini-2.5-flash-preview-tts"
+    const val DEFAULT_GEMINI_TTS_MODEL = "gemini-3.8-flash-tts"
+    const val GEMINI_TTS_MODEL = DEFAULT_GEMINI_TTS_MODEL
 
     const val DEFAULT_OPENAI_INSTRUCTIONS_MALE_MS =
         "Baca dalam Bahasa Melayu Malaysia dengan suara lelaki yang tenang, dalam, jelas, berwibawa, tidak terlalu laju, dan berikan jeda ringkas selepas setiap perenggan."
@@ -62,6 +75,17 @@ object TtsCatalog {
     const val DEFAULT_OPENAI_INSTRUCTIONS_FEMALE_EN =
         "Read clearly with a calm, warm, natural female voice at a steady pace, adding a brief pause after each paragraph."
 
+    // Style descriptors for Gemini 3.8 TTS (sent via speechMetadata.style, never read aloud)
+    const val DEFAULT_GEMINI_38_STYLE_MALE_MS =
+        "Bahasa Melayu Malaysia, suara lelaki dewasa yang jelas, dalam, tenang, rasmi, dan tidak terlalu laju"
+    const val DEFAULT_GEMINI_38_STYLE_FEMALE_MS =
+        "Bahasa Melayu Malaysia, suara perempuan dewasa yang jelas, lembut, tenang, rasmi, dan tidak terlalu laju"
+    const val DEFAULT_GEMINI_38_STYLE_MALE_EN =
+        "Deep, calm, clear, natural adult male voice at a steady pace"
+    const val DEFAULT_GEMINI_38_STYLE_FEMALE_EN =
+        "Warm, calm, clear, natural adult female voice at a steady pace"
+
+    // Prompt prefixes for legacy Gemini 2.5 & 3.1 TTS models
     const val DEFAULT_GEMINI_STYLE_MALE_MS =
         "Baca teks berikut dalam Bahasa Melayu Malaysia dengan suara lelaki yang jelas, dalam, tenang, rasmi, dan tidak terlalu laju:"
     const val DEFAULT_GEMINI_STYLE_FEMALE_MS =
@@ -89,6 +113,33 @@ object TtsCatalog {
             labelEn = "tts-1-hd (High Quality)",
             labelMs = "tts-1-hd (Kualiti Tinggi)",
             supportsInstructions = false
+        )
+    )
+
+    val geminiModels: List<GeminiModelOption> = listOf(
+        GeminiModelOption(
+            id = "gemini-3.8-flash-tts",
+            labelEn = "Gemini 3.8 Flash TTS (Recommended • Studio Quality)",
+            labelMs = "Gemini 3.8 Flash TTS (Disyorkan • Kualiti Studio)",
+            usesSpeechMetadata = true
+        ),
+        GeminiModelOption(
+            id = "gemini-3.8-flash-lite-tts",
+            labelEn = "Gemini 3.8 Flash-Lite TTS (Fast & Efficient)",
+            labelMs = "Gemini 3.8 Flash-Lite TTS (Pantas & Ringan)",
+            usesSpeechMetadata = true
+        ),
+        GeminiModelOption(
+            id = "gemini-3.1-flash-tts-preview",
+            labelEn = "Gemini 3.1 Flash TTS (Preview)",
+            labelMs = "Gemini 3.1 Flash TTS (Pratonton)",
+            usesSpeechMetadata = false
+        ),
+        GeminiModelOption(
+            id = "gemini-2.5-flash-preview-tts",
+            labelEn = "Gemini 2.5 Flash TTS (Legacy • Retires Jan 2027)",
+            labelMs = "Gemini 2.5 Flash TTS (Legasi • Tamat Jan 2027)",
+            usesSpeechMetadata = false
         )
     )
 
@@ -122,6 +173,11 @@ object TtsCatalog {
         VoiceOption("Callirrhoe", "Callirrhoe", VoiceGender.FEMALE, "Calm & soothing", "Perempuan tenang & lembut")
     )
 
+    fun geminiModelById(modelId: String): GeminiModelOption {
+        return geminiModels.firstOrNull { it.id.equals(modelId, ignoreCase = true) }
+            ?: geminiModels.first()
+    }
+
     fun openAiVoiceGender(voiceId: String): VoiceGender {
         return openAiVoices.firstOrNull { it.id.equals(voiceId, ignoreCase = true) }?.gender
             ?: VoiceGender.MALE
@@ -145,12 +201,21 @@ object TtsCatalog {
 
     fun defaultGeminiStyle(
         language: AppLanguage,
-        voiceName: String = "Charon"
+        voiceName: String = "Charon",
+        modelId: String = DEFAULT_GEMINI_TTS_MODEL
     ): String {
         val isMale = geminiVoiceGender(voiceName) == VoiceGender.MALE
-        return when (language) {
-            AppLanguage.EN -> if (isMale) DEFAULT_GEMINI_STYLE_MALE_EN else DEFAULT_GEMINI_STYLE_FEMALE_EN
-            AppLanguage.MS -> if (isMale) DEFAULT_GEMINI_STYLE_MALE_MS else DEFAULT_GEMINI_STYLE_FEMALE_MS
+        val usesMetadata = geminiModelById(modelId).usesSpeechMetadata
+        return if (usesMetadata) {
+            when (language) {
+                AppLanguage.EN -> if (isMale) DEFAULT_GEMINI_38_STYLE_MALE_EN else DEFAULT_GEMINI_38_STYLE_FEMALE_EN
+                AppLanguage.MS -> if (isMale) DEFAULT_GEMINI_38_STYLE_MALE_MS else DEFAULT_GEMINI_38_STYLE_FEMALE_MS
+            }
+        } else {
+            when (language) {
+                AppLanguage.EN -> if (isMale) DEFAULT_GEMINI_STYLE_MALE_EN else DEFAULT_GEMINI_STYLE_FEMALE_EN
+                AppLanguage.MS -> if (isMale) DEFAULT_GEMINI_STYLE_MALE_MS else DEFAULT_GEMINI_STYLE_FEMALE_MS
+            }
         }
     }
 }
@@ -204,6 +269,7 @@ data class AppSettings(
     val openAiVoice: String = "onyx",
     val openAiSpeed: Float = 0.88f,
     val openAiInstructions: String = "",
+    val geminiModel: String = TtsCatalog.DEFAULT_GEMINI_TTS_MODEL,
     val geminiVoice: String = "Charon",
     val geminiStyle: String = "",
     val offlineVoiceName: String = "",
