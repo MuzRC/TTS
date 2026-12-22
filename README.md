@@ -1,2 +1,2 @@
 # TTS
-Talk To Speech Generator With BYOB Function.
+Talk To Speech Generator With BYOK Function.
