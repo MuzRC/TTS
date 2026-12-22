@@ -10,7 +10,7 @@ Bahasa UI         : Dwibahasa (English & Bahasa Melayu — tukar segera)
 Pilihan Suara     : OpenAI (Lelaki & Perempuan), Gemini (Lelaki & Perempuan), Offline Android TTS
 Mod Kunci API     : 100% BYOK/BYOB dalam aplikasi (TIADA kunci API ditanam dalam APK)
 Templat & Skrip   : Mula kosong (tanpa skrip prapasang)
-Status Semasa     : Fasa 1 (v2) SELESAI — Menunggu arahan pengguna untuk Fasa 2
+Status Semasa     : Fasa 2 SELESAI — Menunggu arahan pengguna untuk Fasa 3
 
 ========================================================================
 PERATURAN TERAS (ARAHAN INI DILARANG DIPADAM)
@@ -35,22 +35,15 @@ Secrets sedia ada dalam github.com/MuzRC/TTS/settings/secrets/actions:
 - KEY_ALIAS        : Alias kunci tandatangan.
 - KEY_PASSWORD     : Kata laluan alias kunci.
 
-Binaan APK Split ABI & Output CI/CD:
-- Java JDK 21 (Zulu) + Gradle 8.9 + AGP 8.7.3.
-- 2 APK split bertandatangan & disahkan apksigner:
-  * SuaraTTS-Pro-v<APP_VERSION>-arm64-v8a-signed.apk (64-bit)
-  * SuaraTTS-Pro-v<APP_VERSION>-armeabi-v7a-signed.apk (32-bit)
-- Penerbitan automatik ke GitHub Release + kemas kini version.json di branch main dengan [skip ci] + salinan sandaran Artifacts (7 hari).
-
 Mod Kunci API Dalam Aplikasi (100% BYOK/BYOB):
-- OpenAI TTS  : BYOK (pengguna masukkan kunci sk-... dalam Tab Tetapan, disimpan tempatan via DataStore).
-- Gemini TTS  : BYOK (pengguna masukkan kunci AIza... dalam Tab Tetapan, disimpan tempatan via DataStore).
-- Offline TTS : Enjin TextToSpeech natif Android (<queries> TTS_SERVICE sudah ditambah untuk Android 11+).
+- OpenAI TTS  : BYOK (kunci sk-... disimpan tempatan melalui SettingsStore DataStore).
+- Gemini TTS  : BYOK (kunci AIza... disimpan tempatan melalui SettingsStore DataStore, dihantar via header x-goog-api-key).
+- Offline TTS : Enjin TextToSpeech natif Android (100% offline + eksport WAV synthesizeToFile()).
 
 ========================================================================
 SEMAKAN CIRI KEMAS KINI MANUAL (PERATURAN 8)
 ========================================================================
-Status Semasa : PERSEDIAAN MANIFEST, FILEPROVIDER & VERSION.JSON CI/CD SELESAI (Fasa 1 v2); LOGIK DIJADUALKAN PADA FASA 4.
+Status Semasa : PERSEDIAAN MANIFEST, FILEPROVIDER & VERSION.JSON CI/CD SELESAI (Fasa 1); LOGIK KEMAS KINI DIJADUALKAN PADA FASA 4.
 Keperluan Wajib:
 [x] Kebenaran Manifest sedia (FOREGROUND_SERVICE, FOREGROUND_SERVICE_DATA_SYNC, POST_NOTIFICATIONS, WAKE_LOCK, REQUEST_INSTALL_PACKAGES).
 [x] FileProvider + file_paths.xml (updates_cache & external_updates) sedia.
@@ -66,19 +59,25 @@ SENARAI KERJA (REKOD KEMAJUAN)
 
 [A] SUDAH DILAKSANAKAN
 - Fasa 0: Analisis fail HTML asal, penentuan seni bina Natif Kotlin + Jetpack Compose + Material 3, pengesahan repositori MuzRC/TTS, nama "SuaraTTS Pro", suara lelaki + perempuan OpenAI & Gemini, dwibahasa EN/BM, dan templat mula kosong.
-- Fasa 1 (v2 — Penjanaan Semula Penuh):
-  * Selaraskan .github/workflows/build.yml mengikut templat rujukan pengguna: versi automatik ikut jumlah commit, penjanaan release notes BM dengan GEMINI_API_KEY, JDK 21 (Zulu), Gradle 8.9, split ABI (arm64-v8a & armeabi-v7a), pengesahan apksigner, GitHub Release, kemas kini automatik version.json ([skip ci]), Artifacts 7 hari, dan pembersihan keystore.
-  * Buang sepenuhnya suntikan API key daripada app/build.gradle.kts (100% BYOK/BYOB dalam aplikasi), tambah sokongan -PversionCode/-PversionName, splits.abi, dan BuildConfig.VERSION_JSON_URL.
-  * Selaraskan gradle-wrapper.properties ke Gradle 8.9.
-  * Kemas kini teks AppStrings.kt untuk mod 100% BYOK.
-  * Lengkap dengan AndroidManifest.xml, FileProvider, ProGuard/R8, ikon adaptif, tema Material 3 Emerald/Slate, dan rangka 3 tab (Studio, Pustaka, Tetapan).
+- Fasa 1 (v2): Asas projek Gradle 8.9 / AGP 8.7.3 / Kotlin 2.0.21 / Compose M3, GitHub Actions workflow split ABI (arm64-v8a & armeabi-v7a) + release notes Gemini + version.json, 100% BYOK tanpa kunci API dalam APK, Manifest, FileProvider, ProGuard/R8, tema Emerald/Slate, dwibahasa EN/BM, dan rangka navigasi 3 tab.
+- Fasa 2: Lapisan data, repositori, & enjin audio lengkap (tiada fail Fasa 1 dijana semula):
+  * TtsModels.kt: Model data & katalog penuh suara lelaki + perempuan OpenAI (10 suara: onyx, echo, ash, fable, ballad, nova, shimmer, alloy, coral, sage) dan Gemini (10 suara: Charon, Orus, Fenrir, Puck, Alnilam, Kore, Aoede, Leda, Zephyr, Callirrhoe), model OpenAI (gpt-4o-mini-tts, tts-1, tts-1-hd), templat kosong, dan kamus sebutan.
+  * SettingsStore.kt: Storan kekal DataStore untuk tema, bahasa, kunci BYOK OpenAI & Gemini, konfigurasi 3 enjin, auto-save draft skrip kosong, senarai templat kosong, dan kamus sebutan.
+  * PronunciationProcessor.kt: Pemproses gantian sebutan selamat dengan sempadan perkataan sebelum penjanaan audio.
+  * WavEncoder.kt: Penukar PCM 16-bit (24kHz / kadar dinamik) kepada fail WAV RIFF natif, pencantum WAV untuk skrip panjang offline, dan pembaca durasi audio.
+  * OpenAiTtsClient.kt: Klien OkHttp OpenAI TTS (MP3) dengan sokongan arahan nada gpt-4o-mini-tts & pengendalian ralat 401/429.
+  * GeminiTtsClient.kt: Klien OkHttp Gemini TTS (gemini-2.5-flash-preview-tts) dengan header x-goog-api-key & penukaran automatik PCM -> WAV.
+  * OfflineTtsEngine.kt: Enjin Android TextToSpeech natif dengan susunan keutamaan suara ms-MY, sorotan perenggan masa nyata, dan eksport WAV synthesizeToFile() termasuk pecahan automatik untuk skrip panjang.
+  * AudioLibraryRepository.kt: Pustaka audio kekal dalam filesDir/audio/ dengan indeks JSON atomik & sokongan FileProvider URI untuk perkongsian.
+  * MediaStoreExporter.kt: Pengeksport ke folder awam Music/SuaraTTS Pro dan Download/SuaraTTS Pro serasi Android 10+ (MediaStore) dan Android 8–9.
+  * AudioPlayerController.kt: Pemain audio MediaPlayer dengan pengurusan AudioFocus (API 26+), kawalan main/jeda/seekbar, dan kemas kini kemajuan 200ms.
+  * AppContainer.kt: Bekas kebergantungan ringan untuk menyambungkan semua perkhidmatan ke ViewModel & UI Fasa 3.
 
 [B] SEDANG DILAKSANAKAN
-- Menunggu pengguna ekstrak & push Fasa 1 (v2), sahkan binaan GitHub Actions menghasilkan kedua-dua APK split & version.json, dan beri arahan untuk menjana Fasa 2.
+- Menunggu pengguna ekstrak & push Fasa 2 serta memberi arahan untuk menjana Fasa 3.
 
 [C] DALAM PERANCANGAN (PELAN BERFASA)
-- Fasa 2: Lapisan data & enjin audio (Pengurus Tetapan DataStore untuk tema/bahasa/kunci BYOK OpenAI & Gemini/auto-save draft/templat kosong/kamus sebutan, katalog suara lelaki & perempuan OpenAI + Gemini, klien OkHttp OpenAI TTS MP3, klien OkHttp Gemini TTS + penukar PCM 24kHz ke WAV natif, enjin Offline Android TextToSpeech + eksport WAV synthesizeToFile(), repositori Pustaka kekal, dan pengeksport MediaStore).
-- Fasa 3: Antaramuka penuh Material 3 (Tab Studio lengkap dengan kotak skrip kosong, templat, kamus sebutan, kawalan 3 enjin, pemain audio MediaPlayer + seekbar, kongsi terus & simpan; Tab Pustaka lengkap; Tab Tetapan lengkap dengan pengurusan kunci BYOK).
+- Fasa 3: ViewModel utama & antaramuka penuh Material 3 (Tab Studio lengkap dengan kotak skrip mula kosong + auto-save draft + bottom sheet Templat & Kamus Sebutan + pemilih 3 enjin + penapis suara lelaki/perempuan + pemain audio mini + butang Kongsi/Simpan; Tab Pustaka lengkap; Tab Tetapan lengkap dengan pengurusan kunci BYOK OpenAI & Gemini, tema, dan bahasa tersimpan kekal).
 - Fasa 4: Sistem Kemas Kini Manual dalam aplikasi (pembaca version.json dengan pilihan automatik arm64-v8a/armeabi-v7a, Foreground Service muat turun screen-off + WakeLock, auto-install APK bebas freeze) + semakan akhir.
 
 ========================================================================
@@ -105,6 +104,23 @@ MuzRC/TTS/
             ├── AndroidManifest.xml
             ├── java/com/muzrc/tts/
             │   ├── MainActivity.kt
+            │   ├── data/
+            │   │   ├── AppContainer.kt
+            │   │   ├── audio/
+            │   │   │   ├── AudioPlayerController.kt
+            │   │   │   ├── MediaStoreExporter.kt
+            │   │   │   ├── OfflineTtsEngine.kt
+            │   │   │   └── WavEncoder.kt
+            │   │   ├── local/
+            │   │   │   ├── AudioLibraryRepository.kt
+            │   │   │   └── SettingsStore.kt
+            │   │   ├── model/
+            │   │   │   └── TtsModels.kt
+            │   │   ├── network/
+            │   │   │   ├── GeminiTtsClient.kt
+            │   │   │   └── OpenAiTtsClient.kt
+            │   │   └── util/
+            │   │       └── PronunciationProcessor.kt
             │   └── ui/
             │       ├── AppShell.kt
             │       ├── i18n/
@@ -130,14 +146,21 @@ MuzRC/TTS/
                 └── xml/
                     └── file_paths.xml
 
-Perubahan Dalam Pakej ZIP Ini (SuaraTTS_Pro_Fasa1-v2.zip):
-+ DIJANA PENUH FASA 1 v2 (25 fail — serasi sepenuhnya untuk timpa terus di repositori):
-  - .github/workflows/build.yml (DIUBAH: ikut templat rujukan, release notes Gemini, split ABI, version.json)
-  - app/build.gradle.kts (DIUBAH: buang suntikan API key, tambah ABI splits, -PversionCode/-PversionName, VERSION_JSON_URL)
-  - gradle/wrapper/gradle-wrapper.properties (DIUBAH: Gradle 8.9)
-  - app/src/main/java/com/muzrc/tts/ui/i18n/AppStrings.kt (DIUBAH: teks 100% BYOK & version.json)
-  - handoff.txt (DIUBAH: rekod Fasa 1 v2)
-  - Serta 20 fail asas Fasa 1 lain yang lengkap dan serasi.
+Perubahan Dalam Pakej ZIP Ini (SuaraTTS_Pro_Fasa2.zip):
++ DITAMBAH (11 fail baharu Fasa 2 — tiada fail Fasa 1 dijana semula):
+  - app/src/main/java/com/muzrc/tts/data/model/TtsModels.kt
+  - app/src/main/java/com/muzrc/tts/data/util/PronunciationProcessor.kt
+  - app/src/main/java/com/muzrc/tts/data/local/SettingsStore.kt
+  - app/src/main/java/com/muzrc/tts/data/audio/WavEncoder.kt
+  - app/src/main/java/com/muzrc/tts/data/network/OpenAiTtsClient.kt
+  - app/src/main/java/com/muzrc/tts/data/network/GeminiTtsClient.kt
+  - app/src/main/java/com/muzrc/tts/data/audio/OfflineTtsEngine.kt
+  - app/src/main/java/com/muzrc/tts/data/local/AudioLibraryRepository.kt
+  - app/src/main/java/com/muzrc/tts/data/audio/MediaStoreExporter.kt
+  - app/src/main/java/com/muzrc/tts/data/audio/AudioPlayerController.kt
+  - app/src/main/java/com/muzrc/tts/data/AppContainer.kt
+* DIUBAH (1 fail):
+  - handoff.txt
 - DIPADAM:
   - (Tiada)
 ========================================================================
