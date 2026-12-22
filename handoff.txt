@@ -11,7 +11,7 @@ Pilihan Suara     : OpenAI (Lelaki & Perempuan), Gemini (Lelaki & Perempuan), Of
 Pilihan Model TTS : Gemini 3.8 Flash TTS (Lalai), 3.8 Flash-Lite TTS, 3.1 Flash TTS Preview, 2.5 Flash TTS Preview
 Mod Kunci API     : 100% BYOK/BYOB dalam aplikasi (TIADA kunci API ditanam dalam APK)
 Templat & Skrip   : Mula kosong (tanpa skrip prapasang) + auto-save draft
-Status Semasa     : Semua 4 Fasa Selesai + Pemilih 4 Model Gemini TTS + Naik Taraf Release Notes AI Multi-Model
+Status Semasa     : Semua 4 Fasa Selesai + Pemilih 4 Model Gemini TTS + Pembaikan Sintaks GeminiTtsClient
 
 ========================================================================
 PERATURAN TERAS (ARAHAN INI DILARANG DIPADAM)
@@ -30,7 +30,7 @@ PERATURAN TERAS (ARAHAN INI DILARANG DIPADAM)
 KONFIGURASI REPOSITORI & GITHUB ACTIONS SECRETS
 ========================================================================
 Secrets sedia ada dalam github.com/MuzRC/TTS/settings/secrets/actions:
-- GEMINI_API_KEY   : HANYA digunakan dalam GitHub Actions (Langkah 2) melalui header `x-goog-api-key` untuk menjana release notes Bahasa Melayu (rantaian sandaran automatik: gemini-3.5-flash-lite -> gemini-3.1-flash-lite -> gemma-4-26b-a4b-it -> gemma-4-31b-it + log commit bersih). TIDAK disuntik ke dalam APK.
+- GEMINI_API_KEY   : HANYA digunakan dalam GitHub Actions (Langkah 2) untuk menjana release notes Bahasa Melayu (Gemini 3.5 Flash Lite + sandaran log commit). TIDAK disuntik ke dalam APK.
 - KEYSTORE_BASE64  : Keystore tandatangan APK Release (Base64 -> runner.temp/release.keystore).
 - STORE_PASSWORD   : Kata laluan keystore.
 - KEY_ALIAS        : Alias kunci tandatangan.
@@ -48,7 +48,7 @@ Status Semasa : LENGKAP & AKTIF (Fasa 4).
 Keperluan Wajib:
 [x] Kebenaran Manifest sedia (FOREGROUND_SERVICE, FOREGROUND_SERVICE_DATA_SYNC, POST_NOTIFICATIONS, WAKE_LOCK, REQUEST_INSTALL_PACKAGES) & servis UpdateDownloadService (dataSync) didaftarkan.
 [x] FileProvider + file_paths.xml (updates_cache) sedia untuk perkongsian APK ke pemasang sistem.
-[x] GitHub Actions menerbitkan GitHub Release (arm64-v8a & armeabi-v7a) serta mengemas kini version.json automatik dengan nota keluaran Bahasa Melayu bersih.
+[x] GitHub Actions menerbitkan GitHub Release (arm64-v8a & armeabi-v7a) serta mengemas kini version.json automatik.
 [x] Butang "Semak Kemas Kini" manual di Tab Tetapan membaca version.json (tanpa cache) dan memilih URL APK mengikut ABI peranti (arm64-v8a / armeabi-v7a) secara automatik.
 [x] Foreground Service (UpdateDownloadService) + PARTIAL_WAKE_LOCK + notifikasi kemajuan memastikan muat turun terus berjalan walaupun skrin dimatikan (screen off) dengan butang batal & semakan integriti APK ('PK' magic bytes & Content-Length).
 [x] Pemasangan APK automatik sebaik muat turun selesai (plus notifikasi ketik-untuk-pasang & cangkuk ON_RESUME selepas kebenaran "Install unknown apps").
@@ -77,11 +77,9 @@ SENARAI KERJA (REKOD KEMAJUAN)
   * AppStrings.kt: Tambah label dwibahasa EN/BM untuk pemilih model Gemini TTS dan nota kuota 10 RPD.
 - Pembaikan Kompilasi #2 (Ralat Sintaks String pada GeminiTtsClient.kt):
   * GeminiTtsClient.kt: Betulkan jujukan baris baharu `\n\n` pada baris 192 dalam `buildLegacyAnchoredPrompt()` yang sebelum ini terpecah menjadi baris kosong literal sehingga menyebabkan kegagalan `:app:compileReleaseKotlin`.
-- Penambahbaikan #3 (Penjana Ringkasan Release Notes AI Multi-Model + Auto-Retry):
-  * .github/workflows/build.yml (Langkah 2): Naik taraf skrip Python penjana release notes dengan rantaian sandaran 4 model (`gemini-3.5-flash-lite` -> `gemini-3.1-flash-lite` -> `gemma-4-26b-a4b-it` -> `gemma-4-31b-it`), auto-retry bagi ralat sementara (HTTP 429/500/502/503/504 & timeout), pemindahan kunci API ke header `x-goog-api-key`, penapisan bahagian `thought: true` (khas untuk Gemma 4), pembersihan markdown/bullet point, dan penyahduaan baris commit.
 
 [B] SEDANG DILAKSANAKAN
-- Menunggu pengguna ekstrak & push pakej SuaraTTS_Pro_Fix_ReleaseNotesWorkflow.zip ke GitHub dan mengesahkan binaan APK serta janaan release notes Bahasa Melayu di GitHub Actions.
+- Menunggu pengguna ekstrak & push pakej SuaraTTS_Pro_Fix_GeminiClientSyntax.zip untuk binaan GitHub Actions dan ujian 4 model Gemini TTS di peranti.
 
 [C] DALAM PERANCANGAN
 - Pembaikan atau penambahbaikan lanjutan mengikut hasil ujian pengguna di peranti (cth. ciri pilihan Auto-Semak Skrip BM guna Gemini 3.5 Flash Lite atau mod Live Audio jika diperlukan).
@@ -166,11 +164,11 @@ MuzRC/TTS/
                 └── xml/
                     └── file_paths.xml
 
-Perubahan Dalam Pakej ZIP Ini (SuaraTTS_Pro_Fix_ReleaseNotesWorkflow.zip):
+Perubahan Dalam Pakej ZIP Ini (SuaraTTS_Pro_Fix_GeminiClientSyntax.zip):
 + DITAMBAH:
   - (Tiada)
 * DIUBAH (2 fail):
-  - .github/workflows/build.yml
+  - app/src/main/java/com/muzrc/tts/data/network/GeminiTtsClient.kt
   - handoff.txt
 - DIPADAM:
   - (Tiada)
