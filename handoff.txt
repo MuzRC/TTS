@@ -1,0 +1,85 @@
+========================================================================
+FAIL HANDOFF PROJEK — MuzRC/TTS (Android Natif: Kotlin + Compose + M3)
+========================================================================
+Tarikh Kemas Kini : 2026-12-22
+Repositori GitHub : https://github.com/MuzRC/TTS (Branch: main)
+Pakej Aplikasi    : com.muzrc.tts (Cadangan — boleh disahkan sebelum Fasa 1)
+Nama Paparan      : TTS / SuaraTTS Pro (Menunggu pengesahan pengguna)
+Status Semasa     : Fasa 0 — Perancangan & Persediaan Awal (Belum Jana Kod)
+
+========================================================================
+PERATURAN TERAS (ARAHAN INI DILARANG DIPADAM)
+========================================================================
+1. Jana kod penuh untuk fail yang perlu diperbaiki dan simpan ke dalam folder ZIP sekali dengan laluan fail yang tepat.
+2. Hanya beri pautan muat turun ZIP dalam chat dan jangan tunjuk kod dalam chat. Fail handoff teks juga perlu dikemaskini setiap kali fail ZIP dijana.
+3. Jangan jana kod tanpa arahan daripada pengguna.
+4. Beri arahan Termux `git pull`, `rebase`, dan `git push` supaya tiada ralat semasa push fail melalui Termux.
+5. Sentiasa semak fail yang diperlukan dan minta pengguna berikan fail jika tiada dengan memberikan arahan Termux untuk menyalin fail ke folder berasingan di dalam folder Download telefon (contohnya `/sdcard/Download/semakan1/`).
+6. Jika kerja jana fail terlalu panjang, sentiasa guna cara jana berfasa dan maklumkan kepada pengguna. Semasa kerja berfasa, jangan jana semula fail dari fasa sebelumnya kecuali jika ada fail yang perlu diubah.
+7. Sentiasa rekod senarai kerja yang sudah dilaksanakan, yang sedang dilaksanakan, dan yang dalam perancangan untuk dilaksanakan.
+8. Semak jika aplikasi mempunyai butang kemas kini manual (manual update) dalam aplikasi yang memuat turun kemas kini terus-menerus walaupun skrin dimatikan (screen off), memasang kemas kini secara automatik selepas muat turun selesai, dan mengelakkan aplikasi membeku (install freeze).
+9. Rekod struktur fail yang dijana, diubah, dipadam, atau ditambah.
+
+========================================================================
+KONFIGURASI REPOSITORI & GITHUB ACTIONS SECRETS
+========================================================================
+Secrets sedia ada dalam github.com/MuzRC/TTS/settings/secrets/actions:
+- GEMINI_API_KEY   : Disuntik ke BuildConfig sebagai kunci fallback terbina (jika pengguna tidak isi kunci sendiri).
+- KEYSTORE_BASE64  : Keystore tandatangan APK Release (Base64).
+- STORE_PASSWORD   : Kata laluan keystore.
+- KEY_ALIAS        : Alias kunci tandatangan.
+- KEY_PASSWORD     : Kata laluan alias kunci.
+
+Mod Kunci API (BYOK + Fallback):
+- OpenAI TTS  : BYOK (pengguna masukkan kunci sk-... dalam Tab Tetapan, disimpan secara tempatan).
+- Gemini TTS  : BYOK pilihan (kunci AIza... pengguna akan mengatasi kunci terbina daripada GEMINI_API_KEY).
+- Offline TTS : Enjin TextToSpeech natif Android (100% offline, tiada kunci diperlukan).
+
+========================================================================
+SEMAKAN CIRI KEMAS KINI MANUAL (PERATURAN 8)
+========================================================================
+Status Semasa : BELUM DIBINA (Repositori baharu, dijadualkan dalam Fasa 4).
+Keperluan Wajib:
+[ ] Butang "Semak Kemas Kini" manual di Tab Tetapan (semak GitHub Releases MuzRC/TTS).
+[ ] Muat turun melalui Foreground Service + WakeLock + notifikasi kemajuan supaya muat turun berjalan lancar walaupun skrin dimatikan (screen off).
+[ ] Pemasangan APK automatik selepas muat turun selesai melalui FileProvider / PackageInstaller.
+[ ] Proses pemasangan tidak menyekat Main Thread / UI bagi mengelakkan aplikasi membeku (install freeze).
+
+========================================================================
+SENARAI KERJA (REKOD KEMAJUAN)
+========================================================================
+
+[A] SUDAH DILAKSANAKAN
+- Analisis fail rujukan HTML asal ("SuaraPolisi TTS Pro - Penjana Audio Bahasa Melayu.html").
+- Penentuan seni bina aplikasi: Natif Android (Kotlin + Jetpack Compose + Material 3).
+- Penentuan reka bentuk navigasi: 3 Tab Utama (Studio, Pustaka, Tetapan).
+- Pengesahan templat & kotak skrip bermula kosong (tanpa skrip prapasang).
+- Pengesahan repositori GitHub `MuzRC/TTS` (branch `main`) dan 5 Actions Secrets.
+- Penjanaan fail `handoff.txt` awal (Fasa 0).
+
+[B] SEDANG DILAKSANAKAN
+- Pengesahan muktamad butiran kecil sebelum menjana kod Fasa 1:
+  1. Nama paparan aplikasi (contoh: "TTS" atau "SuaraTTS Pro").
+  2. Pilihan suara: kekal suara lelaki sahaja atau sertakan sekali suara perempuan OpenAI & Gemini.
+  3. Bahasa UI: Bahasa Melayu sahaja atau dwibahasa (EN / BM).
+  4. Pengesahan untuk memulakan penjanaan Fasa 1.
+
+[C] DALAM PERANCANGAN (PELAN BERFASA)
+- Fasa 1: Asas projek Android (Gradle, AndroidManifest, FileProvider, ProGuard/R8, GitHub Actions workflow `.github/workflows/build.yml` dengan 5 secrets, tema Material 3 Emerald/Slate gelap & terang, dan kerangka navigasi 3 tab).
+- Fasa 2: Lapisan data & enjin audio (Pengurus Tetapan/BYOK, klien OkHttp OpenAI TTS MP3, klien OkHttp Gemini TTS + penukar PCM 24kHz ke WAV natif, enjin Offline Android TextToSpeech + eksport WAV `synthesizeToFile()`, repositori Pustaka kekal & Templat kosong, pengeksport MediaStore).
+- Fasa 3: Antaramuka lengkap Material 3 (Tab Studio dengan kotak skrip kosong + auto-save draft + kamus sebutan + kawalan 3 enjin + pemain audio mini + butang kongsi/simpan; Tab Pustaka; Tab Tetapan).
+- Fasa 4: Sistem Kemas Kini Manual dalam aplikasi (GitHub Releases checker, Foreground Service muat turun screen-off, auto-install APK bebas freeze) + semakan akhir binaan APK.
+
+========================================================================
+REKOD STRUKTUR FAIL PROJEK
+========================================================================
+Struktur Repositori Semasa (Sebelum Fasa 1):
+MuzRC/TTS/
+├── README.md          (Sedia ada - Initial commit)
+└── handoff.txt        (DITAMBAH - Fasa 0)
+
+Perubahan Dalam Pakej ZIP Ini (TTS_Handoff_Awal.zip):
++ DITAMBAH : handoff.txt
+* DIUBAH   : (Tiada)
+- DIPADAM  : (Tiada)
+========================================================================
