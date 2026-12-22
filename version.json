@@ -1,0 +1,11 @@
+{
+  "latestVersion": "1.0.3",
+  "versionCode": 3,
+  "releaseNotes": "- Pengenalan versi baharu SuaraTTS Pro dengan fungsi suara pertuturan menggunakan kunci API peribadi anda sendiri sepenuhnya.\n- Peningkatan prestasi aplikasi untuk berjalan dengan lebih lancar dan pantas pada peranti anda.",
+  "downloadUrl": "https://github.com/MuzRC/TTS/releases/download/v1.0.3/SuaraTTS-Pro-v1.0.3-arm64-v8a-signed.apk",
+  "downloadUrls": {
+    "arm64-v8a": "https://github.com/MuzRC/TTS/releases/download/v1.0.3/SuaraTTS-Pro-v1.0.3-arm64-v8a-signed.apk",
+    "armeabi-v7a": "https://github.com/MuzRC/TTS/releases/download/v1.0.3/SuaraTTS-Pro-v1.0.3-armeabi-v7a-signed.apk"
+  },
+  "updatedAt": "2026-12-22T02:51:39.472230+00:00"
+}
