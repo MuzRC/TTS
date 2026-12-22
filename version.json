@@ -1,11 +1,11 @@
 {
-  "latestVersion": "1.0.3",
-  "versionCode": 3,
-  "releaseNotes": "- Pengenalan versi baharu SuaraTTS Pro dengan fungsi suara pertuturan menggunakan kunci API peribadi anda sendiri sepenuhnya.\n- Peningkatan prestasi aplikasi untuk berjalan dengan lebih lancar dan pantas pada peranti anda.",
-  "downloadUrl": "https://github.com/MuzRC/TTS/releases/download/v1.0.3/SuaraTTS-Pro-v1.0.3-arm64-v8a-signed.apk",
+  "latestVersion": "1.0.6",
+  "versionCode": 6,
+  "releaseNotes": "- Paparan aplikasi kini dikemas kini dengan reka bentuk baharu yang lebih moden dan selesa digunakan.\n- Penambahbaikan pada sistem audio dan sokongan suara luar talian serta model kecerdasan buatan.\n- Memperbaiki pelbagai ralat paparan untuk pengalaman penggunaan yang lebih lancar.",
+  "downloadUrl": "https://github.com/MuzRC/TTS/releases/download/v1.0.6/SuaraTTS-Pro-v1.0.6-arm64-v8a-signed.apk",
   "downloadUrls": {
-    "arm64-v8a": "https://github.com/MuzRC/TTS/releases/download/v1.0.3/SuaraTTS-Pro-v1.0.3-arm64-v8a-signed.apk",
-    "armeabi-v7a": "https://github.com/MuzRC/TTS/releases/download/v1.0.3/SuaraTTS-Pro-v1.0.3-armeabi-v7a-signed.apk"
+    "arm64-v8a": "https://github.com/MuzRC/TTS/releases/download/v1.0.6/SuaraTTS-Pro-v1.0.6-arm64-v8a-signed.apk",
+    "armeabi-v7a": "https://github.com/MuzRC/TTS/releases/download/v1.0.6/SuaraTTS-Pro-v1.0.6-armeabi-v7a-signed.apk"
   },
-  "updatedAt": "2026-12-22T02:51:39.472230+00:00"
+  "updatedAt": "2026-12-22T03:07:26.407816+00:00"
 }
