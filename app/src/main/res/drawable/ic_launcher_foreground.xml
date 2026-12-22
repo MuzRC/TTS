@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Speaker body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M30,45 L41,45 L54,33 C55.6,31.6 58,32.7 58,34.8 L58,73.2 C58,75.3 55.6,76.4 54,75 L41,63 L30,63 C27.8,63 26,61.2 26,59 L26,49 C26,46.8 27.8,45 30,45 Z" />
+    <!-- Inner sound wave -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="4.2"
+        android:strokeLineCap="round"
+        android:pathData="M65,45.5 C69.5,50 69.5,58 65,62.5" />
+    <!-- Outer sound wave -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#D1FAE5"
+        android:strokeWidth="4.2"
+        android:strokeLineCap="round"
+        android:pathData="M73,38 C81.5,46.5 81.5,61.5 73,70" />
+</vector>
