@@ -14,6 +14,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.InstallMobile
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Visibility
@@ -21,11 +24,13 @@ import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -44,18 +49,25 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.muzrc.tts.BuildConfig
 import com.muzrc.tts.data.model.AppSettings
+import com.muzrc.tts.ui.components.formatFileSize
 import com.muzrc.tts.ui.i18n.AppLanguage
 import com.muzrc.tts.ui.i18n.LocalAppStrings
 import com.muzrc.tts.ui.theme.ThemeMode
+import com.muzrc.tts.updater.UpdatePhase
+import com.muzrc.tts.updater.UpdateUiState
 
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
+    updateState: UpdateUiState,
     onSaveOpenAiKey: (String) -> Unit,
     onSaveGeminiKey: (String) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onLanguageChange: (AppLanguage) -> Unit,
-    onCheckUpdatePlaceholder: () -> Unit
+    onCheckUpdate: () -> Unit,
+    onStartUpdateDownload: () -> Unit,
+    onCancelUpdateDownload: () -> Unit,
+    onInstallUpdate: () -> Unit
 ) {
     val strings = LocalAppStrings.current
 
@@ -109,7 +121,6 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                // OpenAI Key block
                 ApiKeyEditorBlock(
                     label = strings.settingsOpenAiKey,
                     value = openAiInput,
@@ -126,7 +137,6 @@ fun SettingsScreen(
 
                 HorizontalDivider()
 
-                // Gemini Key block
                 ApiKeyEditorBlock(
                     label = strings.settingsGeminiKey,
                     value = geminiInput,
@@ -200,7 +210,7 @@ fun SettingsScreen(
             }
         }
 
-        // --- App Updates Card (Phase 4 Hook) ---
+        // --- Manual In-App Updater Card (Phase 4 Active) ---
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
@@ -232,19 +242,206 @@ fun SettingsScreen(
                 )
 
                 Text(
-                    text = strings.settingsUpdatePhase4Note,
+                    text = strings.updateHint,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                FilledTonalButton(
-                    onClick = onCheckUpdatePlaceholder,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Icon(Icons.Rounded.SystemUpdate, null, Modifier.size(18.dp))
-                    Spacer(Modifier.size(8.dp))
-                    Text(strings.settingsCheckUpdate)
+                when (updateState.phase) {
+                    UpdatePhase.IDLE, UpdatePhase.UP_TO_DATE -> {
+                        if (updateState.phase == UpdatePhase.UP_TO_DATE) {
+                            Text(
+                                text = strings.updateUpToDate,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        FilledTonalButton(
+                            onClick = onCheckUpdate,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Icon(Icons.Rounded.SystemUpdate, null, Modifier.size(18.dp))
+                            Spacer(Modifier.size(8.dp))
+                            Text(strings.settingsCheckUpdate)
+                        }
+                    }
+
+                    UpdatePhase.CHECKING -> {
+                        FilledTonalButton(
+                            onClick = {},
+                            enabled = false,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(Modifier.size(10.dp))
+                            Text(strings.updateChecking)
+                        }
+                    }
+
+                    UpdatePhase.AVAILABLE -> {
+                        val info = updateState.updateInfo
+                        if (info != null) {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = "${strings.updateAvailableTitle}: v${info.latestVersion} (${info.selectedAbi})",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                    if (info.releaseNotes.isNotBlank()) {
+                                        Text(
+                                            text = info.releaseNotes,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                    }
+                                }
+                            }
+                            Button(
+                                onClick = onStartUpdateDownload,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Icon(Icons.Rounded.Download, null, Modifier.size(18.dp))
+                                Spacer(Modifier.size(8.dp))
+                                Text(strings.updateDownloadInstallBtn)
+                            }
+                        }
+                    }
+
+                    UpdatePhase.DOWNLOADING -> {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = strings.updateDownloading,
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                                val progressLabel = if (updateState.progressPercent >= 0) {
+                                    "${updateState.progressPercent}%"
+                                } else {
+                                    formatFileSize(updateState.downloadedBytes)
+                                }
+                                Text(
+                                    text = progressLabel,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+
+                            if (updateState.progressPercent >= 0) {
+                                LinearProgressIndicator(
+                                    progress = { updateState.progressPercent / 100f },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            } else {
+                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                            }
+
+                            val sizeSummary = if (updateState.totalBytes > 0L) {
+                                "${formatFileSize(updateState.downloadedBytes)} / ${formatFileSize(updateState.totalBytes)}"
+                            } else {
+                                formatFileSize(updateState.downloadedBytes)
+                            }
+                            Text(
+                                text = "$sizeSummary • ${strings.updateScreenOffNote}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+
+                            OutlinedButton(
+                                onClick = onCancelUpdateDownload,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Icon(Icons.Rounded.Close, null, Modifier.size(18.dp))
+                                Spacer(Modifier.size(6.dp))
+                                Text(strings.updateCancelDownload)
+                            }
+                        }
+                    }
+
+                    UpdatePhase.READY_TO_INSTALL -> {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = strings.updateReadyTitle,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                if (updateState.waitingForInstallPermission) {
+                                    Text(
+                                        text = strings.updatePermissionHint,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                }
+                            }
+                        }
+
+                        Button(
+                            onClick = onInstallUpdate,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Icon(Icons.Rounded.InstallMobile, null, Modifier.size(18.dp))
+                            Spacer(Modifier.size(8.dp))
+                            Text(
+                                if (updateState.waitingForInstallPermission) {
+                                    strings.updateGrantPermissionBtn
+                                } else {
+                                    strings.updateInstallNowBtn
+                                }
+                            )
+                        }
+                    }
+
+                    UpdatePhase.ERROR -> {
+                        if (!updateState.errorMessage.isNullOrBlank()) {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.errorContainer
+                            ) {
+                                Text(
+                                    text = updateState.errorMessage,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.padding(12.dp)
+                                )
+                            }
+                        }
+                        FilledTonalButton(
+                            onClick = onCheckUpdate,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Icon(Icons.Rounded.SystemUpdate, null, Modifier.size(18.dp))
+                            Spacer(Modifier.size(8.dp))
+                            Text(strings.updateRetryBtn)
+                        }
+                    }
                 }
             }
         }

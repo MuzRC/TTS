@@ -1,6 +1,7 @@
 package com.muzrc.tts.ui
 
 import android.app.Application
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -20,6 +21,12 @@ import com.muzrc.tts.data.util.PronunciationProcessor
 import com.muzrc.tts.ui.i18n.AppLanguage
 import com.muzrc.tts.ui.i18n.stringsFor
 import com.muzrc.tts.ui.theme.ThemeMode
+import com.muzrc.tts.updater.ApkInstaller
+import com.muzrc.tts.updater.UpdateCheckOutcome
+import com.muzrc.tts.updater.UpdateDownloadService
+import com.muzrc.tts.updater.UpdatePhase
+import com.muzrc.tts.updater.UpdateStateHolder
+import com.muzrc.tts.updater.UpdateUiState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -32,11 +39,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.io.File
 import java.util.UUID
 
-class MainViewModel(application: Application) : ViewModel() {
+class MainViewModel(private val app: Application) : ViewModel() {
 
-    private val container = AppContainer(application)
+    private val container = AppContainer(app)
 
     val settings: StateFlow<AppSettings> = container.settingsStore.settingsFlow
         .stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
@@ -56,6 +64,8 @@ class MainViewModel(application: Application) : ViewModel() {
     val offlineParagraphs: StateFlow<List<String>> = container.offlineTtsEngine.paragraphs
     val offlineParagraphIndex: StateFlow<Int> = container.offlineTtsEngine.currentParagraphIndex
     val offlineExporting: StateFlow<Boolean> = container.offlineTtsEngine.isExporting
+
+    val updateState: StateFlow<UpdateUiState> = UpdateStateHolder.state
 
     private val _scriptText = MutableStateFlow("")
     val scriptText: StateFlow<String> = _scriptText.asStateFlow()
@@ -357,6 +367,126 @@ class MainViewModel(application: Application) : ViewModel() {
                     _generationError.value = result.message
                 }
             }
+        }
+    }
+
+    // --- Manual In-App Updater (Phase 4) ---
+
+    fun checkForUpdates() {
+        if (UpdateStateHolder.current().phase == UpdatePhase.DOWNLOADING) return
+        viewModelScope.launch {
+            val s = currentStrings()
+            UpdateStateHolder.update {
+                it.copy(
+                    phase = UpdatePhase.CHECKING,
+                    errorMessage = null,
+                    showDialog = false
+                )
+            }
+
+            when (val result = container.updateChecker.checkForUpdate()) {
+                is TtsResult.Success -> {
+                    when (val outcome = result.data) {
+                        is UpdateCheckOutcome.UpdateAvailable -> {
+                            UpdateStateHolder.update {
+                                it.copy(
+                                    phase = UpdatePhase.AVAILABLE,
+                                    updateInfo = outcome.info,
+                                    errorMessage = null,
+                                    showDialog = true
+                                )
+                            }
+                        }
+                        is UpdateCheckOutcome.UpToDate -> {
+                            UpdateStateHolder.update {
+                                it.copy(
+                                    phase = UpdatePhase.UP_TO_DATE,
+                                    updateInfo = null,
+                                    errorMessage = null,
+                                    showDialog = false
+                                )
+                            }
+                            postMessage("${s.updateUpToDate} (v${outcome.latestVersion})")
+                        }
+                    }
+                }
+                is TtsResult.Error -> {
+                    UpdateStateHolder.update {
+                        it.copy(
+                            phase = UpdatePhase.ERROR,
+                            errorMessage = result.message,
+                            showDialog = false
+                        )
+                    }
+                    postMessage(result.message)
+                }
+            }
+        }
+    }
+
+    fun startUpdateDownload() {
+        val info = UpdateStateHolder.current().updateInfo ?: return
+        UpdateStateHolder.update { it.copy(showDialog = false, errorMessage = null) }
+        UpdateDownloadService.start(app, info)
+    }
+
+    fun cancelUpdateDownload() {
+        UpdateDownloadService.cancel(app)
+    }
+
+    fun dismissUpdateDialog() {
+        UpdateStateHolder.update { it.copy(showDialog = false) }
+    }
+
+    fun installDownloadedApk(context: Context) {
+        val state = UpdateStateHolder.current()
+        val path = state.apkFilePath ?: return
+        val file = File(path)
+        if (!file.exists()) {
+            UpdateStateHolder.update {
+                it.copy(
+                    phase = UpdatePhase.ERROR,
+                    errorMessage = "Downloaded APK file is missing. Please download again."
+                )
+            }
+            return
+        }
+
+        if (!ApkInstaller.canInstallPackages(context)) {
+            UpdateStateHolder.update {
+                it.copy(
+                    waitingForInstallPermission = true,
+                    pendingAutoInstall = true
+                )
+            }
+            ApkInstaller.openUnknownSourcesSettings(context)
+            return
+        }
+
+        UpdateStateHolder.update {
+            it.copy(
+                waitingForInstallPermission = false,
+                pendingAutoInstall = false
+            )
+        }
+        ApkInstaller.launchInstallAsync(context, file)
+    }
+
+    fun onActivityResumed(context: Context) {
+        val state = UpdateStateHolder.current()
+        if (state.phase != UpdatePhase.READY_TO_INSTALL) return
+        val path = state.apkFilePath ?: return
+        val file = File(path)
+        if (!file.exists()) return
+
+        if (state.pendingAutoInstall && ApkInstaller.canInstallPackages(context)) {
+            UpdateStateHolder.update {
+                it.copy(
+                    waitingForInstallPermission = false,
+                    pendingAutoInstall = false
+                )
+            }
+            ApkInstaller.launchInstallAsync(context, file)
         }
     }
 

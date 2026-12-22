@@ -8,6 +8,7 @@ import com.muzrc.tts.data.local.AudioLibraryRepository
 import com.muzrc.tts.data.local.SettingsStore
 import com.muzrc.tts.data.network.GeminiTtsClient
 import com.muzrc.tts.data.network.OpenAiTtsClient
+import com.muzrc.tts.updater.UpdateChecker
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
@@ -28,6 +29,7 @@ class AppContainer(context: Context) {
     val libraryRepository: AudioLibraryRepository = AudioLibraryRepository(appContext)
     val mediaStoreExporter: MediaStoreExporter = MediaStoreExporter(appContext)
     val audioPlayer: AudioPlayerController = AudioPlayerController(appContext)
+    val updateChecker: UpdateChecker = UpdateChecker(httpClient)
 
     fun release() {
         offlineTtsEngine.release()

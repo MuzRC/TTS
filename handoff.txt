@@ -10,7 +10,7 @@ Bahasa UI         : Dwibahasa (English & Bahasa Melayu — tersimpan kekal)
 Pilihan Suara     : OpenAI (Lelaki & Perempuan), Gemini (Lelaki & Perempuan), Offline Android TTS
 Mod Kunci API     : 100% BYOK/BYOB dalam aplikasi (TIADA kunci API ditanam dalam APK)
 Templat & Skrip   : Mula kosong (tanpa skrip prapasang) + auto-save draft
-Status Semasa     : Pembaikan Fasa 2 + Fasa 3 SELESAI — Menunggu arahan untuk Fasa 4
+Status Semasa     : Fasa 4 SELESAI (Semua 4 Fasa Utama Lengkap) — Sedia Ujian APK Penuh
 
 ========================================================================
 PERATURAN TERAS (ARAHAN INI DILARANG DIPADAM)
@@ -43,16 +43,15 @@ Mod Kunci API Dalam Aplikasi (100% BYOK/BYOB):
 ========================================================================
 SEMAKAN CIRI KEMAS KINI MANUAL (PERATURAN 8)
 ========================================================================
-Status Semasa : BUTANG & KAD TETAPAN SEDIA (Fasa 3); LOGIK PENUH DIJADUALKAN PADA FASA 4.
+Status Semasa : LENGKAP & AKTIF (Fasa 4).
 Keperluan Wajib:
-[x] Kebenaran Manifest sedia (FOREGROUND_SERVICE, FOREGROUND_SERVICE_DATA_SYNC, POST_NOTIFICATIONS, WAKE_LOCK, REQUEST_INSTALL_PACKAGES).
-[x] FileProvider + file_paths.xml (updates_cache & external_updates) sedia.
+[x] Kebenaran Manifest sedia (FOREGROUND_SERVICE, FOREGROUND_SERVICE_DATA_SYNC, POST_NOTIFICATIONS, WAKE_LOCK, REQUEST_INSTALL_PACKAGES) & servis UpdateDownloadService (dataSync) didaftarkan.
+[x] FileProvider + file_paths.xml (updates_cache) sedia untuk perkongsian APK ke pemasang sistem.
 [x] GitHub Actions menerbitkan GitHub Release (arm64-v8a & armeabi-v7a) serta mengemas kini version.json automatik.
-[x] BuildConfig.VERSION_JSON_URL menunjuk ke raw version.json pada cawangan main.
-[x] Kad & butang "Semak Kemas Kini" tersedia pada Tab Tetapan.
-[ ] Pembaca version.json + pemilih URL automatik mengikut ABI telefon (arm64-v8a / armeabi-v7a).
-[ ] Foreground Service + WakeLock muat turun berterusan semasa skrin dimatikan (screen off) dengan notifikasi kemajuan.
-[ ] Pemasangan APK automatik selepas muat turun selesai tanpa membekukan UI (bebas install freeze).
+[x] Butang "Semak Kemas Kini" manual di Tab Tetapan membaca version.json (tanpa cache) dan memilih URL APK mengikut ABI peranti (arm64-v8a / armeabi-v7a) secara automatik.
+[x] Foreground Service (UpdateDownloadService) + PARTIAL_WAKE_LOCK + notifikasi kemajuan memastikan muat turun terus berjalan walaupun skrin dimatikan (screen off) dengan butang batal & semakan integriti APK ('PK' magic bytes & Content-Length).
+[x] Pemasangan APK automatik sebaik muat turun selesai (plus notifikasi ketik-untuk-pasang & cangkuk ON_RESUME selepas kebenaran "Install unknown apps").
+[x] Bebas install freeze: semua I/O muat turun di Dispatchers.IO, kemas kini UI/notifikasi dihadkan 300ms, Foreground Service & WakeLock dilepaskan sebelum pemasang dilancarkan secara tak segerak melalui Handler Main Looper.
 
 ========================================================================
 SENARAI KERJA (REKOD KEMAJUAN)
@@ -61,23 +60,20 @@ SENARAI KERJA (REKOD KEMAJUAN)
 [A] SUDAH DILAKSANAKAN
 - Fasa 0: Analisis fail HTML asal, penentuan seni bina Natif Kotlin + Jetpack Compose + Material 3, pengesahan repositori MuzRC/TTS, nama "SuaraTTS Pro", suara lelaki + perempuan OpenAI & Gemini, dwibahasa EN/BM, dan templat mula kosong.
 - Fasa 1 (v2): Asas projek Gradle 8.9 / AGP 8.7.3 / Kotlin 2.0.21 / Compose M3, GitHub Actions workflow split ABI (arm64-v8a & armeabi-v7a) + release notes Gemini + version.json, 100% BYOK tanpa kunci API dalam APK, Manifest, FileProvider, ProGuard/R8, tema Emerald/Slate, dwibahasa EN/BM, dan rangka navigasi 3 tab.
-- Fasa 2 + Pembaikan Kompilasi Kotlin:
-  * Semua 11 fail lapisan data & enjin audio dibina (TtsModels, SettingsStore, PronunciationProcessor, WavEncoder, OpenAiTtsClient, GeminiTtsClient, OfflineTtsEngine, AudioLibraryRepository, MediaStoreExporter, AudioPlayerController, AppContainer).
-  * Pembaikan ralat aksara escape (\n, \d, \s) dalam 4 fail: OfflineTtsEngine.kt, WavEncoder.kt, AudioLibraryRepository.kt, GeminiTtsClient.kt.
-- Fasa 3 (Antaramuka Penuh Material 3 & ViewModel):
-  * MainViewModel.kt: Penyelarasan penuh 3 enjin TTS, auto-save draft skrip kosong, templat kosong, kamus sebutan, pustaka kekal, eksport MediaStore, pemain audio, dan penyimpanan kekal tema/bahasa/kunci BYOK (dengan Factory mesra R8).
-  * StudioScreen.kt: Kotak skrip mula kosong, cip tindakan pantas (Tampal/Salin/Kosongkan/Templat/Sebutan), pemilih 3 enjin (OpenAI/Gemini/Offline), penapis jantina suara (Semua/Lelaki/Perempuan), kawalan kelajuan/nada/arahan gaya, pratetap lelaki offline, sorotan perenggan langsung, eksport WAV offline, dan amaran pantas ke Tetapan jika kunci API belum diisi.
-  * AudioPlayerCard.kt: Pemain audio mini dengan seekbar, paparan saiz/durasi, menu Simpan ke Music atau Download, dan butang Kongsi terus.
-  * StudioSheets.kt: Bottom sheet Templat Tersimpan (mula kosong) dan Kamus Sebutan (mula kosong).
-  * LibraryScreen.kt: Pustaka audio kekal dengan pemain aktif, lencana enjin, butang Main/Jeda, Simpan ke storan, Kongsi, Padam satu item, dan Kosongkan Semua dengan dialog pengesahan.
-  * SettingsScreen.kt: Pengurusan kunci API OpenAI & Gemini (100% BYOK) dengan Tunjuk/Sorok & status Tersedia/Belum Diisi, penukar tema Sistem/Terang/Gelap kekal, penukar bahasa EN/BM kekal, dan kad Kemas Kini Aplikasi sedia untuk Fasa 4.
-  * AppShell.kt, MainActivity.kt & AppStrings.kt: Sambungan penuh ke MainViewModel, SnackbarHost, Share Intent melalui FileProvider, dan rentetan dwibahasa EN/BM lengkap.
+- Fasa 2 + Pembaikan Kompilasi: Lapisan data & enjin audio lengkap (OpenAI MP3, Gemini WAV 24kHz, Offline Android TTS + eksport WAV, SettingsStore BYOK, Templat mula kosong, Kamus Sebutan, Pustaka kekal, MediaStoreExporter, AudioPlayerController).
+- Fasa 3: Antaramuka penuh Material 3 (MainViewModel, StudioScreen, AudioPlayerCard, StudioSheets, LibraryScreen, SettingsScreen, AppShell, MainActivity, dwibahasa EN/BM).
+- Fasa 4 (Sistem Kemas Kini Manual Dalam Aplikasi):
+  * UpdateModels.kt: Model UpdateInfo, UpdatePhase, UpdateUiState & UpdateStateHolder (perkongsian status langsung antara Foreground Service dan UI).
+  * UpdateChecker.kt: Pembaca version.json GitHub (CacheControl.FORCE_NETWORK) dengan pengesanan automatik Build.SUPPORTED_ABIS (arm64-v8a / armeabi-v7a) dan perbandingan versionCode / versi semantik.
+  * ApkInstaller.kt: Pengurus FileProvider APK, semakan kebenaran canRequestPackageInstalls(), pautan pantas Settings Unknown Sources, pembersihan APK lama dalam cache/updates/, dan pelancaran pemasang bebas freeze (Handler Main Looper).
+  * UpdateDownloadService.kt: Foreground Service (dataSync) dengan PARTIAL_WAKE_LOCK untuk muat turun berterusan semasa screen off, had kemas kini kemajuan 300ms, butang batal pada notifikasi, semakan kesahihan fail APK, notifikasi siap dipasang, serta auto-install selepas muat turun selesai.
+  * AndroidManifest.xml, AppContainer.kt, AppStrings.kt, MainViewModel.kt, SettingsScreen.kt & AppShell.kt: Sambungan penuh kad kemas kini di Tab Tetapan, dialog nota keluaran, kebenaran POST_NOTIFICATIONS (Android 13+), dan cangkuk ON_RESUME untuk pemasangan automatik selepas memberi kebenaran.
 
 [B] SEDANG DILAKSANAKAN
-- Menunggu pengguna ekstrak & push pakej gabungan (Pembaikan Fasa 2 + Fasa 3), uji binaan APK di GitHub Actions, dan beri arahan untuk memulakan Fasa 4.
+- Menunggu pengguna ekstrak & push Fasa 4, uji binaan APK di GitHub Actions, serta sahkan fungsi TTS (OpenAI/Gemini/Offline), eksport/kongsi, dan kemas kini manual pada peranti.
 
-[C] DALAM PERANCANGAN (PELAN BERFASA)
-- Fasa 4: Sistem Kemas Kini Manual dalam aplikasi (pembaca version.json dengan pilihan automatik arm64-v8a/armeabi-v7a, Foreground Service muat turun screen-off + WakeLock + notifikasi kemajuan, dialog nota keluaran, auto-install APK melalui FileProvider tanpa install freeze) + semakan akhir keseluruhan aplikasi.
+[C] DALAM PERANCANGAN
+- Pembaikan pepijat atau penambahbaikan ciri tambahan berdasarkan maklum balas ujian pengguna di peranti sebenar.
 
 ========================================================================
 REKOD STRUKTUR FAIL PROJEK
@@ -92,6 +88,7 @@ MuzRC/TTS/
 ├── gradle.properties
 ├── handoff.txt
 ├── settings.gradle.kts
+├── version.json (dijana automatik oleh GitHub Actions)
 ├── gradle/
 │   └── wrapper/
 │       └── gradle-wrapper.properties
@@ -120,24 +117,29 @@ MuzRC/TTS/
             │   │   │   └── OpenAiTtsClient.kt
             │   │   └── util/
             │   │       └── PronunciationProcessor.kt
-            │   └── ui/
-            │       ├── AppShell.kt
-            │       ├── MainViewModel.kt
-            │       ├── components/
-            │       │   ├── AudioPlayerCard.kt
-            │       │   └── StudioSheets.kt
-            │       ├── i18n/
-            │       │   └── AppStrings.kt
-            │       ├── navigation/
-            │       │   └── AppDestination.kt
-            │       ├── screens/
-            │       │   ├── LibraryScreen.kt
-            │       │   ├── SettingsScreen.kt
-            │       │   └── StudioScreen.kt
-            │       └── theme/
-            │           ├── Color.kt
-            │           ├── Theme.kt
-            │           └── Type.kt
+            │   ├── ui/
+            │   │   ├── AppShell.kt
+            │   │   ├── MainViewModel.kt
+            │   │   ├── components/
+            │   │   │   ├── AudioPlayerCard.kt
+            │   │   │   └── StudioSheets.kt
+            │   │   ├── i18n/
+            │   │   │   └── AppStrings.kt
+            │   │   ├── navigation/
+            │   │   │   └── AppDestination.kt
+            │   │   ├── screens/
+            │   │   │   ├── LibraryScreen.kt
+            │   │   │   ├── SettingsScreen.kt
+            │   │   │   └── StudioScreen.kt
+            │   │   └── theme/
+            │   │       ├── Color.kt
+            │   │       ├── Theme.kt
+            │   │       └── Type.kt
+            │   └── updater/
+            │       ├── ApkInstaller.kt
+            │       ├── UpdateChecker.kt
+            │       ├── UpdateDownloadService.kt
+            │       └── UpdateModels.kt
             └── res/
                 ├── drawable/
                 │   ├── ic_launcher_background.xml
@@ -153,22 +155,19 @@ MuzRC/TTS/
                 └── xml/
                     └── file_paths.xml
 
-Perubahan Dalam Pakej ZIP Ini (SuaraTTS_Pro_Fasa2Fix_Fasa3.zip):
-+ DITAMBAH (6 fail baharu Fasa 3):
-  - app/src/main/java/com/muzrc/tts/ui/MainViewModel.kt
-  - app/src/main/java/com/muzrc/tts/ui/components/AudioPlayerCard.kt
-  - app/src/main/java/com/muzrc/tts/ui/components/StudioSheets.kt
-  - app/src/main/java/com/muzrc/tts/ui/screens/StudioScreen.kt
-  - app/src/main/java/com/muzrc/tts/ui/screens/LibraryScreen.kt
-  - app/src/main/java/com/muzrc/tts/ui/screens/SettingsScreen.kt
-* DIUBAH (8 fail — 4 pembaikan escape Fasa 2 + 3 sambungan UI Fasa 3 + handoff.txt):
-  - app/src/main/java/com/muzrc/tts/data/audio/OfflineTtsEngine.kt
-  - app/src/main/java/com/muzrc/tts/data/audio/WavEncoder.kt
-  - app/src/main/java/com/muzrc/tts/data/local/AudioLibraryRepository.kt
-  - app/src/main/java/com/muzrc/tts/data/network/GeminiTtsClient.kt
+Perubahan Dalam Pakej ZIP Ini (SuaraTTS_Pro_Fasa4.zip):
++ DITAMBAH (4 fail baharu Fasa 4):
+  - app/src/main/java/com/muzrc/tts/updater/UpdateModels.kt
+  - app/src/main/java/com/muzrc/tts/updater/UpdateChecker.kt
+  - app/src/main/java/com/muzrc/tts/updater/ApkInstaller.kt
+  - app/src/main/java/com/muzrc/tts/updater/UpdateDownloadService.kt
+* DIUBAH (7 fail sambungan Fasa 4 + handoff.txt):
+  - app/src/main/AndroidManifest.xml
+  - app/src/main/java/com/muzrc/tts/data/AppContainer.kt
   - app/src/main/java/com/muzrc/tts/ui/i18n/AppStrings.kt
+  - app/src/main/java/com/muzrc/tts/ui/MainViewModel.kt
+  - app/src/main/java/com/muzrc/tts/ui/screens/SettingsScreen.kt
   - app/src/main/java/com/muzrc/tts/ui/AppShell.kt
-  - app/src/main/java/com/muzrc/tts/MainActivity.kt
   - handoff.txt
 - DIPADAM:
   - (Tiada)
