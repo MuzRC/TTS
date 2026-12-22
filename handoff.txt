@@ -11,7 +11,7 @@ Pilihan Suara     : OpenAI (Lelaki & Perempuan), Gemini (Lelaki & Perempuan), Of
 Pilihan Model TTS : Gemini 3.8 Flash TTS (Lalai), 3.8 Flash-Lite TTS, 3.1 Flash TTS Preview, 2.5 Flash TTS Preview
 Mod Kunci API     : 100% BYOK/BYOB dalam aplikasi (TIADA kunci API ditanam dalam APK)
 Templat & Skrip   : Mula kosong (tanpa skrip prapasang) + auto-save draft
-Status Semasa     : Semua 4 Fasa Selesai + Pembaikan Suara Gemini + Pemilih 4 Model Gemini TTS
+Status Semasa     : Semua 4 Fasa Selesai + Pemilih 4 Model Gemini TTS + Pembaikan Sintaks GeminiTtsClient
 
 ========================================================================
 PERATURAN TERAS (ARAHAN INI DILARANG DIPADAM)
@@ -75,9 +75,11 @@ SENARAI KERJA (REKOD KEMAJUAN)
   * MainViewModel.kt & AppShell.kt: Sambungkan aliran pilihan model Gemini dari DataStore ke kedua-dua skrin (Studio & Tetapan) dan simpan nama model sebenar dalam rekod Pustaka Audio.
   * StudioScreen.kt & SettingsScreen.kt: Tambah dropdown pilihan 4 model Gemini TTS + petunjuk kuota 10 RPD berasingan pada Panel Gemini di Studio dan bahagian Kunci API di Tetapan.
   * AppStrings.kt: Tambah label dwibahasa EN/BM untuk pemilih model Gemini TTS dan nota kuota 10 RPD.
+- Pembaikan Kompilasi #2 (Ralat Sintaks String pada GeminiTtsClient.kt):
+  * GeminiTtsClient.kt: Betulkan jujukan baris baharu `\n\n` pada baris 192 dalam `buildLegacyAnchoredPrompt()` yang sebelum ini terpecah menjadi baris kosong literal sehingga menyebabkan kegagalan `:app:compileReleaseKotlin`.
 
 [B] SEDANG DILAKSANAKAN
-- Menunggu pengguna ekstrak & push pakej SuaraTTS_Pro_GeminiMultiModel.zip ke GitHub dan menguji janaan audio merentasi model Gemini 3.8 Flash TTS, 3.8 Flash-Lite TTS, 3.1 Flash TTS, dan 2.5 Flash TTS di peranti.
+- Menunggu pengguna ekstrak & push pakej SuaraTTS_Pro_Fix_GeminiClientSyntax.zip untuk binaan GitHub Actions dan ujian 4 model Gemini TTS di peranti.
 
 [C] DALAM PERANCANGAN
 - Pembaikan atau penambahbaikan lanjutan mengikut hasil ujian pengguna di peranti (cth. ciri pilihan Auto-Semak Skrip BM guna Gemini 3.5 Flash Lite atau mod Live Audio jika diperlukan).
@@ -162,18 +164,11 @@ MuzRC/TTS/
                 └── xml/
                     └── file_paths.xml
 
-Perubahan Dalam Pakej ZIP Ini (SuaraTTS_Pro_GeminiMultiModel.zip):
+Perubahan Dalam Pakej ZIP Ini (SuaraTTS_Pro_Fix_GeminiClientSyntax.zip):
 + DITAMBAH:
   - (Tiada)
-* DIUBAH (9 fail):
-  - app/src/main/java/com/muzrc/tts/data/model/TtsModels.kt
-  - app/src/main/java/com/muzrc/tts/data/local/SettingsStore.kt
+* DIUBAH (2 fail):
   - app/src/main/java/com/muzrc/tts/data/network/GeminiTtsClient.kt
-  - app/src/main/java/com/muzrc/tts/ui/i18n/AppStrings.kt
-  - app/src/main/java/com/muzrc/tts/ui/MainViewModel.kt
-  - app/src/main/java/com/muzrc/tts/ui/screens/StudioScreen.kt
-  - app/src/main/java/com/muzrc/tts/ui/screens/SettingsScreen.kt
-  - app/src/main/java/com/muzrc/tts/ui/AppShell.kt
   - handoff.txt
 - DIPADAM:
   - (Tiada)

@@ -189,9 +189,7 @@ class GeminiTtsClient(private val httpClient: OkHttpClient) {
         } else {
             genderDirective
         }
-        return "$header
-
-$cleanText"
+        return "$header\n\n$cleanText"
     }
 
     private fun extractErrorMessage(rawBody: String): String? {
